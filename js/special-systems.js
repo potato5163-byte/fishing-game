@@ -187,13 +187,21 @@ let selectedFusion1 = null;
 let selectedFusion2 = null;
 
 function getFusionCost(item1, item2) {
-  if (!item1 || !item2) return 500;
-  return Math.max(500, Math.round(((item1.price || 0) + (item2.price || 0)) * 0.3));
+  if (!item1 || !item2) return 100;
+  return Math.max(100, Math.round(((item1.price || 0) + (item2.price || 0)) * 0.4));
 }
 
 export function showBioFusionModal() {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
+
+  // 🧬 연구소 해금 조건: 3번째 지역(푸른 바다) 해금 또는 도감 10종 이상 등록
+  const isUnlocked = (state.unlockedRegions && state.unlockedRegions.includes('sea')) || (state.collection && Object.keys(state.collection).length >= 10);
+  if (!isUnlocked) {
+    const currentCount = state.collection ? Object.keys(state.collection).length : 0;
+    showToast(`🔒 생체 융합 연구소는 [푸른 바다] 해금 또는 도감 10종 이상 수집 시 개방됩니다. (현재 ${currentCount}/10종)`);
+    return;
+  }
 
   selectedFusion1 = null;
   selectedFusion2 = null;
@@ -329,39 +337,96 @@ function doFusion() {
 
   state.gold -= cost;
 
-  // 🎲 100종 돌연변이 등급별 확률 룰 적용 (일반 45%, 희귀 30%, 영웅 15%, 전설 8%, 신화 2%)
+  // 🧬 재료 물고기의 희귀도 등급 확인
+  const meta1 = getFishMeta(fishItem1.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES) || { rarity: 'common' };
+  const meta2 = getFishMeta(fishItem2.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES) || { rarity: 'common' };
+  const rankMap = { mythic: 5, legendary: 4, epic: 3, rare: 2, common: 1 };
+  const maxRank = Math.max(rankMap[meta1.rarity] || 1, rankMap[meta2.rarity] || 1);
+
+  // 🎲 티어별 융합 확률 적용 (낮은 등급 재료라도 0.3% 신화, 0.5% 전설 대박 로또 가능!)
   const rand = Math.random() * 100;
   let targetRarity = 'common';
-  if (rand < 2) {
-    targetRarity = 'mythic'; // 2% 초대박
-  } else if (rand < 10) {
-    targetRarity = 'legendary'; // 8% 대성공
-  } else if (rand < 25) {
-    targetRarity = 'epic'; // 15% 성공
-  } else if (rand < 55) {
-    targetRarity = 'rare'; // 30% 중박
+  let isFail = false;
+
+  if (maxRank === 1) {
+    // ⚪ 일반 재료들만 넣었을 때 (초보자 피라미/붕어 등)
+    if (rand < 0.3) {
+      targetRarity = 'mythic'; // 🌟 0.3% 기적의 초대박 잭팟!
+    } else if (rand < 0.8) {
+      targetRarity = 'legendary'; // ✨ 0.5% 전설 대성공! (0.3 ~ 0.8 = 0.5%)
+    } else if (rand < 4.0) {
+      targetRarity = 'epic'; // 3.2%
+    } else if (rand < 22.0) {
+      targetRarity = 'rare'; // 18.0%
+    } else if (rand < 82.0) {
+      targetRarity = 'common'; // 60.0%
+    } else {
+      isFail = true; // 18.0% 융합 불안정 (실패작 슬라임)
+    }
+  } else if (maxRank === 2) {
+    // 🔵 희귀 재료 포함 시
+    if (rand < 0.6) {
+      targetRarity = 'mythic'; // 0.6%
+    } else if (rand < 3.0) {
+      targetRarity = 'legendary'; // 2.4%
+    } else if (rand < 18.0) {
+      targetRarity = 'epic'; // 15.0%
+    } else if (rand < 65.0) {
+      targetRarity = 'rare'; // 47.0%
+    } else if (rand < 93.0) {
+      targetRarity = 'common'; // 28.0%
+    } else {
+      isFail = true; // 7.0%
+    }
+  } else if (maxRank === 3) {
+    // 🟣 영웅 재료 포함 시
+    if (rand < 1.5) {
+      targetRarity = 'mythic'; // 1.5%
+    } else if (rand < 9.5) {
+      targetRarity = 'legendary'; // 8.0%
+    } else if (rand < 55.0) {
+      targetRarity = 'epic'; // 45.5%
+    } else if (rand < 90.0) {
+      targetRarity = 'rare'; // 35.0%
+    } else {
+      targetRarity = 'common'; // 10.0%
+    }
   } else {
-    targetRarity = 'common'; // 45% 기본
+    // 🟡/🔴 전설 및 신화 재료 포함 시 (하이엔드 합성)
+    if (rand < 15.0) {
+      targetRarity = 'mythic'; // 15.0%
+    } else if (rand < 55.0) {
+      targetRarity = 'legendary'; // 40.0%
+    } else if (rand < 90.0) {
+      targetRarity = 'epic'; // 35.0%
+    } else {
+      targetRarity = 'rare'; // 10.0%
+    }
   }
 
   // 해당 등급의 돌연변이 풀에서 무작위 선택
-  const pool = HYBRID_FISH.filter(f => f.rarity === targetRarity);
-  const hybrid = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : HYBRID_FISH[0];
+  let hybrid;
+  let finalPrice;
 
-  // 등급별 합리적 판매가 밸런싱 (골드 인플레이션 방지 및 등급별 차등 수익)
-  const baseCombined = fishItem1.price + fishItem2.price;
-  let finalPrice = hybrid.basePrice;
-
-  if (targetRarity === 'mythic') {
-    finalPrice = Math.round(hybrid.basePrice * 1.5 + baseCombined * 1.5);
-  } else if (targetRarity === 'legendary') {
-    finalPrice = Math.round(hybrid.basePrice * 1.3 + baseCombined * 1.2);
-  } else if (targetRarity === 'epic') {
-    finalPrice = Math.round(hybrid.basePrice * 1.2 + baseCombined * 0.8);
-  } else if (targetRarity === 'rare') {
-    finalPrice = Math.round(hybrid.basePrice * 1.1 + baseCombined * 0.5);
+  if (isFail) {
+    hybrid = HYBRID_FISH.find((f) => f.id === 'mut_failed_slime') || HYBRID_FISH[0];
+    finalPrice = hybrid.basePrice;
   } else {
-    finalPrice = Math.round(hybrid.basePrice * 1.0 + baseCombined * 0.3);
+    const pool = HYBRID_FISH.filter((f) => f.rarity === targetRarity && f.id !== 'mut_failed_slime');
+    hybrid = pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : HYBRID_FISH[0];
+
+    const baseCombined = fishItem1.price + fishItem2.price;
+    if (targetRarity === 'mythic') {
+      finalPrice = Math.round(hybrid.basePrice * 1.5 + baseCombined * 1.5);
+    } else if (targetRarity === 'legendary') {
+      finalPrice = Math.round(hybrid.basePrice * 1.3 + baseCombined * 1.2);
+    } else if (targetRarity === 'epic') {
+      finalPrice = Math.round(hybrid.basePrice * 1.2 + baseCombined * 0.8);
+    } else if (targetRarity === 'rare') {
+      finalPrice = Math.round(hybrid.basePrice * 1.1 + baseCombined * 0.5);
+    } else {
+      finalPrice = Math.round(hybrid.basePrice * 1.0 + baseCombined * 0.3);
+    }
   }
 
   const newBagItem = {
@@ -448,6 +513,7 @@ function showFusionResultModal(hybrid, finalPrice, parent1, parent2) {
   if (!modalRoot) return;
 
   const rarityMeta = RARITIES[hybrid.rarity] || RARITIES.common;
+  const isFailed = hybrid.id === 'mut_failed_slime';
   const isMythic = hybrid.rarity === 'mythic';
   const isLegendary = hybrid.rarity === 'legendary';
   const isEpic = hybrid.rarity === 'epic';
@@ -458,20 +524,24 @@ function showFusionResultModal(hybrid, finalPrice, parent1, parent2) {
     ? 'fusion-modal-legendary'
     : '';
 
-  const rarityBadgeText = isMythic
-    ? '🌟 초월적 신화 돌연변이 (황금 왕관)'
+  const rarityBadgeText = isFailed
+    ? '🧪 유전자 융합 불안정 (실패작)'
+    : isMythic
+    ? '🌟 0.3% 기적의 초월 신화 키메라 (황금 왕관)'
     : isLegendary
-    ? '👑 전설의 돌연변이 (황금 왕관)'
+    ? '👑 0.5% 기적의 전설 돌연변이 (황금 왕관)'
     : isEpic
     ? '💎 영웅 돌연변이'
     : hybrid.rarity === 'rare'
     ? '✨ 희귀 돌연변이'
     : '🧬 일반 돌연변이';
 
-  const titleText = isMythic
-    ? '🌌 신화급 초월 키메라 탄생!! 🌌'
+  const titleText = isFailed
+    ? '⚠️ 세포 붕괴! 실패작 슬라임 생성'
+    : isMythic
+    ? '🌌 [0.3% 로또 잭팟] 신화 키메라 탄생!! 🌌'
     : isLegendary
-    ? '✨ 전설 돌연변이 합성 대성공! ✨'
+    ? '✨ [0.5% 로또 대박] 전설 돌연변이 합성 성공! ✨'
     : '🧬 생체 융합 완료!';
 
   modalRoot.innerHTML = `
