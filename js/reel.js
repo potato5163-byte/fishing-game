@@ -1,7 +1,7 @@
 import { FISHING_CONFIG, RODS } from './data.js';
 import { clamp } from './utils.js';
 import { playSound } from './sound.js';
-import { state, getRodEnhanceLevel } from './state.js';
+import { state, getRodEnhanceLevel, getRodRuneBonuses } from './state.js';
 import { getFishSvg } from './fish-icons.js';
 
 let isReeling = false;
@@ -449,7 +449,10 @@ function updatePhysics(dt) {
     }
 
     const dist = fishTargetX - fishX;
-    const currentSpeed = isRageMode ? fishSpeed * 1.35 : fishSpeed;
+    const runeBonuses = getRodRuneBonuses(state.equippedRod);
+    const slowRate = runeBonuses ? runeBonuses.fishSlow : 0;
+    const baseSpeed = isRageMode ? fishSpeed * 1.35 : fishSpeed;
+    const currentSpeed = baseSpeed * Math.max(0.4, (1 - slowRate));
     const step = currentSpeed * dt;
     if (Math.abs(dist) <= step) {
       fishX = fishTargetX;
@@ -460,12 +463,15 @@ function updatePhysics(dt) {
   }
 
   // 8. 록온 판정 및 진행도 증감
-  // 낚싯대 조준 반경 너비 (정밀 조준 요구: 기본 너비를 타이트하게 조절)
-  const rodWidth = (currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8);
+  const runeBonuses = getRodRuneBonuses(state.equippedRod);
+  const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
+  // 낚싯대 조준 반경 너비 (정밀 조준 요구: 기본 너비를 타이트하게 조절 + 룬 보너스)
+  const rodWidth = ((currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8)) * (1 + runeZone);
   const halfWidth = rodWidth / 2;
   const isLockedOn = Math.abs(fishX - aimX) <= halfWidth;
 
-  const reelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05);
+  const runeReelPower = runeBonuses ? runeBonuses.reelPower : 0;
+  const reelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05) * (1 + runeReelPower);
 
   if (isLockedOn) {
     // 록온 상태: 물고기를 당겨옴!
@@ -495,7 +501,9 @@ function updateReelDOM() {
   if (crosshair) {
     crosshair.style.left = `${aimX}%`;
 
-    const rodWidth = (currentRodData ? currentRodData.trackingWidth : 26) + (enhanceBonus * 2.5);
+    const runeBonuses = getRodRuneBonuses(state.equippedRod);
+    const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
+    const rodWidth = ((currentRodData ? currentRodData.trackingWidth : 26) + (enhanceBonus * 2.5)) * (1 + runeZone);
     const isLockedOn = Math.abs(fishX - aimX) <= (rodWidth / 2);
     if (isLockedOn) {
       crosshair.classList.add('is-locked');

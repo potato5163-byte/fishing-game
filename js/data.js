@@ -161,12 +161,28 @@ export const RODS = {
     trackingWidth: 100, stunDuration: 8.5, reelMultiplier: 7.50, skill: 'double_catch',
     desc: '⚡궁극기: 35% 확률로 2마리 동시 낚기(Double Catch) & 판매 골드 1.5배!',
   },
+  cyber_singularity_rod: {
+    id: 'cyber_singularity_rod', name: '사이버 싱귤래리티 광선 낚싯대', emoji: '🤖', price: 3500000000,
+    trackingWidth: 105, stunDuration: 9.0, reelMultiplier: 8.50, skill: 'tension_dampen',
+    desc: '⚡특수기: 릴 파이팅 텐션 상승량 35% 감쇄 & 광선 견인으로 초고속 릴링!',
+  },
+  yggdrasil_blessing_rod: {
+    id: 'yggdrasil_blessing_rod', name: '세계수의 축복 요정 낚싯대', emoji: '🌳', price: 8000000000,
+    trackingWidth: 110, stunDuration: 10.0, reelMultiplier: 10.0, skill: 'fairy_blessing',
+    desc: '⚡특수기: 모든 물고기 판매 금액 +50% 보너스 & 챔질 시 퍼펙트 판정 2배 확장!',
+  },
+  ouroboros_genesis_rod: {
+    id: 'ouroboros_genesis_rod', name: '전우주 절대신 우로보로스 낚싯대', emoji: '♾️', price: 20000000000,
+    trackingWidth: 120, stunDuration: 12.0, reelMultiplier: 12.0, skill: 'omega_catch',
+    desc: '👑궁극지존: 50% 확률로 2마리 동시 낚기 & 물고기 판매 골드 2배 영구 적용!',
+  },
 };
 
 export const ROD_ORDER = [
   'bamboo', 'carbon', 'pro', 'legend', 'titanium', 'dragon',
   'cosmic', 'magma', 'timewarp_rod', 'celestial_god',
-  'rift_quantum', 'dark_matter_rod', 'atlantis_ancient_rod', 'chronos_rewind_rod', 'genesis_infinity_rod'
+  'rift_quantum', 'dark_matter_rod', 'atlantis_ancient_rod', 'chronos_rewind_rod', 'genesis_infinity_rod',
+  'cyber_singularity_rod', 'yggdrasil_blessing_rod', 'ouroboros_genesis_rod'
 ];
 
 // 특수 부적/아이템 (신규 상점 품목)
@@ -175,6 +191,7 @@ export const SPECIAL_ITEMS = {
   hourglass_time: { id: 'hourglass_time', name: '시간 정지 모래시계', emoji: '⏱️', price: 5000, desc: '릴 미니게임 제한 시간이 15초 늘어나 여유롭게 낚아요 (5회 적용)', maxCount: 99 },
   magnet_gold: { id: 'magnet_gold', name: '황금 자석', emoji: '🧲', price: 50000, desc: '보유 중 영구 효과: 모든 물고기 판매 금액 +30% 보너스!', isPermanent: true },
   potion_zone: { id: 'potion_zone', name: '거인의 비약', emoji: '🧪', price: 8000, desc: '다음 낚시 5회 동안 잡기 영역 크기가 1.5배로 커집니다', maxCount: 99 },
+  drone_battery: { id: 'drone_battery', name: '드론 대용량 배터리', emoji: '🔋', price: 15000, desc: '자동 낚시 드론 30회 가동 배터리 충전 (최대 99개)', maxCount: 99 },
 };
 
 // 가방 업그레이드 (20 -> 500마리)
@@ -189,6 +206,8 @@ export const BAG_UPGRADES = [
   { from: 200, to: 300, price: 500000 },
   { from: 300, to: 400, price: 2000000 },
   { from: 400, to: 500, price: 10000000 },
+  { from: 500, to: 700, price: 30000000 },
+  { from: 700, to: 1000, price: 100000000 },
 ];
 
 // 총 100종 물고기 (10개 지역 × 10마리씩)
@@ -492,8 +511,10 @@ export const BOATS = {
   luxury_yacht: { id: 'luxury_yacht', name: '황금 크루즈 유람선', emoji: '🛳️', price: 2000000, bagBonus: 50, powerBonus: 25, desc: '가방 +50칸 & 캐스팅 파워 +25% 영구 보너스' },
   hover_craft: { id: 'hover_craft', name: '차원 반중력 호버크래프트', emoji: '🛸', price: 50000000, bagBonus: 100, powerBonus: 40, desc: '가방 +100칸 & 캐스팅 파워 +40% 영구 보너스' },
   hyperion_mothership: { id: 'hyperion_mothership', name: '성간 하이페리온 기함', emoji: '🚀', price: 300000000, bagBonus: 200, powerBonus: 60, desc: '가방 +200칸 & 캐스팅 파워 +60% 영구 보너스' },
+  dimension_ark: { id: 'dimension_ark', name: '차원 왜곡 하이퍼 크루저', emoji: '🛸', price: 800000000, bagBonus: 300, powerBonus: 80, desc: '가방 +300칸 & 캐스팅 파워 +80% 영구 보너스' },
+  quantum_mothership: { id: 'quantum_mothership', name: '전우주 양자 시공간 방주 노아', emoji: '🌌', price: 3000000000, bagBonus: 500, powerBonus: 100, desc: '가방 +500칸 & 캐스팅 파워 +100% 영구 보너스' },
 };
-export const BOAT_ORDER = ['wood_raft', 'fishing_boat', 'speed_boat', 'luxury_yacht', 'hover_craft', 'hyperion_mothership'];
+export const BOAT_ORDER = ['wood_raft', 'fishing_boat', 'speed_boat', 'luxury_yacht', 'hover_craft', 'hyperion_mothership', 'dimension_ark', 'quantum_mothership'];
 
 // 🤫 개발자만 알고 있는 40종의 비밀 히든 물고기 (유저에겐 서식지/출현조건 철저히 비공개)
 export const HIDDEN_FISH = [
@@ -745,6 +766,50 @@ export const TOURNAMENT_NPCS = [
   { id: 'npc_legend', name: '전설의 어부 노인', emoji: '🧙‍♂️', baseSize: 420, growth: 2.2 },
 ];
 
+// 🐾 6. 낚시 조수 펫 & 컴패니언
+export const PETS = [
+  {
+    id: 'pet_cat',
+    name: '치즈 태비 고양이',
+    emoji: '🐱',
+    price: 30000,
+    desc: '물고기를 좋아하는 단짝 고양이. 가끔 놓친 물고기를 대신 건져옵니다!',
+    skillName: '냥냥 건져올리기 (놓침 방지 20%)',
+    skillType: 'save_catch',
+    skillValue: 0.2,
+  },
+  {
+    id: 'pet_otter',
+    name: '심해 아기 수달',
+    emoji: '🦦',
+    price: 200000,
+    desc: '수영을 잘하는 영리한 수달. 미끼를 아껴 쓰고 가끔 조개와 진주를 건져옵니다.',
+    skillName: '알뜰 조개 캐기 (미끼 소모 25% 절약)',
+    skillType: 'save_bait',
+    skillValue: 0.25,
+  },
+  {
+    id: 'pet_penguin',
+    name: '극지방 신사 펭귄',
+    emoji: '🐧',
+    price: 1000000,
+    desc: '남극에서 온 펭귄. 얼음 바다를 꿰뚫어보며 희귀/전설 어종을 유혹합니다!',
+    skillName: '황제 펭귄의 노래 (희귀/전설 출현율 +30%)',
+    skillType: 'bonus_luck',
+    skillValue: 0.3,
+  },
+  {
+    id: 'pet_dragon',
+    name: '아기 에테르 천룡',
+    emoji: '🐲',
+    price: 50000000,
+    desc: '신화 속 아기 천룡. 주인의 모든 낚시 경험과 골드를 증폭시킵니다!',
+    skillName: '용의 가호 (물고기 판매가 +50% & 피버 충전 2배)',
+    skillType: 'dragon_blessing',
+    skillValue: 0.5,
+  },
+];
+
 // 🧬 5. 돌연변이 & 보스 도감 마일스톤 달성 보상
 export const MUTATION_REWARDS = [
   { count: 10,  title: '생체 연구 입문자', gold: 50000,    desc: '연구비 5만G 지원' },
@@ -758,6 +823,142 @@ export const BOSS_REWARDS = [
   { count: 1, title: '소용돌이 도전자', gold: 100000,   desc: '격퇴 축하금 10만G' },
   { count: 3, title: '심해 레이드 헌터', gold: 1000000,  desc: '격퇴 축하금 100만G' },
   { count: 5, title: '심해의 절대 지배자', gold: 10000000, desc: '전설 격퇴 축하금 1000만G + 영구 칭호' },
+];
+
+// 🔮 7. 낚싯대 마법 인챈트 룬 (RUNES)
+export const RUNES = {
+  rune_thunder: {
+    id: 'rune_thunder',
+    name: '번개의 마법 룬',
+    emoji: '⚡',
+    price: 50000,
+    type: 'reel_power',
+    value: 0.35,
+    desc: '낚싯대에 번개의 마력을 깃들여 릴링 파워가 +35% 강력해집니다.',
+  },
+  rune_midas: {
+    id: 'rune_midas',
+    name: '미다스의 황금 룬',
+    emoji: '🪙',
+    price: 150000,
+    type: 'gold_boost',
+    value: 0.40,
+    desc: '모든 물고기 판매 시 연금술의 힘으로 +40% 골드를 추가 획득합니다.',
+  },
+  rune_titan: {
+    id: 'rune_titan',
+    name: '거인의 성채 룬',
+    emoji: '🗿',
+    price: 300000,
+    type: 'zone_width',
+    value: 0.40,
+    desc: '릴 파이팅 시 초록색 잡기 영역(Zone)의 크기가 +40% 넓어집니다.',
+  },
+  rune_clairvoyance: {
+    id: 'rune_clairvoyance',
+    name: '심해 투시의 룬',
+    emoji: '🔮',
+    price: 500000,
+    type: 'hidden_luck',
+    value: 2.0,
+    desc: '심해 속 비밀 히든 물고기와 돌연변이 물고기의 출현 확률이 2배로 증가합니다.',
+  },
+  rune_chronos: {
+    id: 'rune_chronos',
+    name: '시공간 정체 룬',
+    emoji: '⏳',
+    price: 1000000,
+    type: 'fish_slow',
+    value: 0.30,
+    desc: '물고기의 난폭한 도주 이동 속도를 -30% 영구 감속시킵니다.',
+  },
+  rune_singularity: {
+    id: 'rune_singularity',
+    name: '특이점 블랙홀 룬',
+    emoji: '🕳️',
+    price: 5000000,
+    type: 'instant_catch',
+    value: 0.25,
+    desc: '챔질(훅셋) 성공 시 25% 확률로 릴 파이팅 없이 즉시 낚아 올립니다!',
+  },
+};
+
+// 👑 8. 명예 칭호 & 마일스톤 업적 (TITLES)
+export const TITLES = [
+  {
+    id: 'title_novice',
+    name: '풋내기 낚시꾼',
+    emoji: '🎣',
+    desc: '물결 낚시터에 처음 발을 들인 초보 낚시꾼',
+    effectDesc: '기본 칭호 (효과 없음)',
+    effectType: 'none',
+    effectValue: 0,
+    isUnlockedDefault: true,
+  },
+  {
+    id: 'title_gold_millionaire',
+    name: '백만장자 어부',
+    emoji: '💰',
+    desc: '골드 누적 100만G 이상을 벌어들인 자산가',
+    effectDesc: '물고기 판매 금액 +10% 영구 보너스',
+    effectType: 'sell_bonus',
+    effectValue: 0.10,
+    conditionType: 'gold_earned',
+    conditionValue: 1000000,
+  },
+  {
+    id: 'title_champion',
+    name: '토너먼트 챔피언',
+    emoji: '🏆',
+    desc: '실시간 3분 대어 토너먼트 리그에서 우승한 실력자',
+    effectDesc: '낚이는 모든 물고기 크기 +15% 증가',
+    effectType: 'size_bonus',
+    effectValue: 0.15,
+    conditionType: 'tournament_win',
+  },
+  {
+    id: 'title_chimera_god',
+    name: '키메라의 창조신',
+    emoji: '🧬',
+    desc: '생체 융합 연구소에서 10회 이상 유전자 융합에 성공한 연구자',
+    effectDesc: '생체 융합 비용 50% 할인 & 융합 성공률 +20%',
+    effectType: 'fusion_bonus',
+    effectValue: 0.50,
+    conditionType: 'fusion_count',
+    conditionValue: 10,
+  },
+  {
+    id: 'title_vortex_conqueror',
+    name: '차원 소용돌이 정복자',
+    emoji: '🌀',
+    desc: '차원 소용돌이 레이드 보스를 3회 이상 물리친 전사',
+    effectDesc: '릴링 파워 +25% & 스턴 지속시간 +1.5초',
+    effectType: 'boss_slayer',
+    effectValue: 0.25,
+    conditionType: 'boss_kills',
+    conditionValue: 3,
+  },
+  {
+    id: 'title_master_collector',
+    name: '만물 박사 조사관',
+    emoji: '📜',
+    desc: '도감에 등록된 어종이 100종 이상인 위대한 학자',
+    effectDesc: '희귀 이상 물고기 출현 확률 +25%',
+    effectType: 'rare_rate',
+    effectValue: 0.25,
+    conditionType: 'collection_count',
+    conditionValue: 100,
+  },
+  {
+    id: 'title_void_walker',
+    name: '무(無)의 공허 초월자',
+    emoji: '♾️',
+    desc: '18번째 마지막 성역인 무의 공허를 정복한 전우주 최고존엄신',
+    effectDesc: '모든 골드 획득량 +50% & 피버 충전 속도 2배',
+    effectType: 'god_transcend',
+    effectValue: 0.50,
+    conditionType: 'unlock_void',
+  },
 ];
 
 // 미끼 확률 합 검증 및 물고기 180종 전수 검사

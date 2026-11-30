@@ -1,5 +1,5 @@
 import { state, setActiveTab, getEffectiveBagCapacity } from './state.js';
-import { REGIONS } from './data.js';
+import { REGIONS, TITLES } from './data.js';
 import { formatGold } from './utils.js';
 import { renderBag } from './bag.js';
 import { renderCollection } from './collection.js';
@@ -12,6 +12,7 @@ export function updateTopbar() {
   const regionEl = document.getElementById('topbar-region');
   const bagEl = document.getElementById('topbar-bag');
   const kingEl = document.getElementById('topbar-king');
+  const titleBadge = document.getElementById('topbar-title-badge');
 
   if (goldEl) {
     goldEl.textContent = `🪙 ${formatGold(state.gold)}G`;
@@ -30,6 +31,14 @@ export function updateTopbar() {
       bagEl.classList.add('is-full');
     } else {
       bagEl.classList.remove('is-full');
+    }
+  }
+
+  if (titleBadge && TITLES) {
+    const currentTitle = TITLES.find((t) => t.id === state.equippedTitle) || TITLES[0];
+    if (currentTitle) {
+      titleBadge.textContent = `${currentTitle.emoji} ${currentTitle.name.split(' ')[0]}`;
+      titleBadge.title = `명예 칭호: ${currentTitle.name} (${currentTitle.effectDesc})`;
     }
   }
 

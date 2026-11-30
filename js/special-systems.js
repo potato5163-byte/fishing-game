@@ -6,12 +6,13 @@
  * 3. 🏗️ 침몰선 보물 인양 크레인 (Shipwreck Salvage Crane)
  */
 
-import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH, RARITIES, EXPEDITION_COURSES, TOURNAMENT_NPCS, BOATS } from './data.js';
-import { state, addGold, saveGame, addFishToBag } from './state.js';
+import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH, RARITIES, EXPEDITION_COURSES, TOURNAMENT_NPCS, BOATS, PETS, RUNES, TITLES, REGIONS, RODS } from './data.js';
+import { state, addGold, saveGame, addFishToBag, buyPet, equipPet, feedPet, getPetBonus, chargeDroneBattery, buyRune, equipRune, unequipRune, getRodRuneBonuses, equipTitle, unlockTitle, checkTitleUnlocks, getActiveTitleBonus } from './state.js';
 import { showToast, updateTopbar, switchTab } from './ui.js';
 import { startReelGame } from './reel.js';
 import { playSound } from './sound.js';
 import { getFishMeta, formatGold, randomRange, randomChoice } from './utils.js';
+import { startDroneAutoFishing, stopDroneAutoFishing, isDroneAutoActive } from './fishing.js';
 
 // ========================================================
 // 1. 🌀 차원 소용돌이 포탈 보스 시스템
@@ -1166,5 +1167,548 @@ function finishTournament(rank, leaderboard) {
   });
   document.getElementById('tour-victory-scrim')?.addEventListener('click', (e) => {
     if (e.target.id === 'tour-victory-scrim') modalRoot.innerHTML = '';
+  });
+}
+
+// ========================================================
+// 6. 🐾 낚시 조수 펫 & 컴패니언 시스템 (Fishing Pet Companion)
+// ========================================================
+
+export function showPetModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const equippedPetId = state.equippedPet || null;
+  const ownedPets = state.ownedPets || [];
+  const petLevels = state.petLevels || {};
+  const petExp = state.petExp || {};
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="pet-modal-scrim">
+      <div class="modal-content color-block block-cream" style="max-height: 85vh; overflow-y: auto; max-width: 420px; padding: 22px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">FISHING COMPANION</div>
+          <button id="btn-close-pet" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #854d0e;">🐾 낚시 조수 펫 & 컴패니언</div>
+        <div class="t-subhead">귀여운 낚시 파트너를 입양하고 물고기를 먹여 성장시키세요!</div>
+
+        <!-- 펫 목록 -->
+        <div style="display: flex; flex-direction: column; gap: 12px; margin: 16px 0;">
+          ${PETS.map((pet) => {
+            const isOwned = ownedPets.includes(pet.id);
+            const isEquipped = equippedPetId === pet.id;
+            const level = petLevels[pet.id] || 1;
+            const exp = petExp[pet.id] || 0;
+            const nextExp = level * 100;
+            const expPercent = Math.min(100, Math.round((exp / nextExp) * 100));
+
+            return `
+              <div style="background: #ffffff; padding: 14px; border-radius: var(--radius-md); border: 2px solid ${isEquipped ? '#f59e0b' : '#e2e8f0'}; display: flex; flex-direction: column; gap: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="font-size: 36px;">${pet.emoji}</div>
+                    <div>
+                      <div style="font-weight: 800; font-size: 14px; color: #1e293b;">
+                        ${pet.name} ${isOwned ? `<span style="font-size: 11px; color: #d97706;">Lv.${level}</span>` : ''}
+                      </div>
+                      <div style="font-size: 11px; color: #059669; font-weight: 700; margin-top: 2px;">
+                        ✨ ${pet.skillName}
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    ${
+                      !isOwned
+                        ? `<button class="btn-primary btn-buy-pet" data-pet-id="${pet.id}" style="height: 34px; padding: 0 12px; font-size: 12px; background: #059669;">입양 (${formatGold(pet.price)}G)</button>`
+                        : isEquipped
+                        ? `<button class="btn-primary" style="height: 34px; padding: 0 12px; font-size: 12px; background: #f59e0b;" disabled>동행 중</button>`
+                        : `<button class="btn-secondary btn-equip-pet" data-pet-id="${pet.id}" style="height: 34px; padding: 0 12px; font-size: 12px;">동행하기</button>`
+                    }
+                  </div>
+                </div>
+
+                <div style="font-size: 11px; color: #64748b; line-height: 1.4;">${pet.desc}</div>
+
+                ${
+                  isOwned
+                    ? `
+                    <div style="margin-top: 4px; padding-top: 8px; border-top: 1px dashed #e2e8f0;">
+                      <div style="display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-bottom: 3px;">
+                        <span>친밀도 경험치</span>
+                        <span class="tabular-nums">${exp}/${nextExp} (${expPercent}%)</span>
+                      </div>
+                      <div style="width: 100%; height: 6px; background: #f1f5f9; border-radius: 999px; overflow: hidden;">
+                        <div style="width: ${expPercent}%; height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); border-radius: 999px;"></div>
+                      </div>
+                      ${
+                        isEquipped
+                          ? `<button class="btn-secondary btn-feed-pet-modal" style="width: 100%; height: 32px; font-size: 12px; margin-top: 8px; background: #fef3c7; color: #b45309; border-color: #fde68a; font-weight: 700;">🐟 가방 속 물고기 먹이 주기</button>`
+                          : ''
+                      }
+                    </div>
+                  `
+                    : ''
+                }
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-pet')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('pet-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'pet-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  // 입양 버튼
+  modalRoot.querySelectorAll('.btn-buy-pet').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const petId = btn.dataset.petId;
+      const res = buyPet(petId);
+      if (!res.ok) {
+        showToast(res.error);
+      } else {
+        playSound('catch');
+        showToast(`🐾 [${res.pet.name}]을(를) 입양했습니다! 낚시에 동행합니다.`);
+        showPetModal();
+      }
+    });
+  });
+
+  // 동행 버튼
+  modalRoot.querySelectorAll('.btn-equip-pet').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const petId = btn.dataset.petId;
+      equipPet(petId);
+      showPetModal();
+    });
+  });
+
+  // 먹이 주기 모달 열기
+  modalRoot.querySelectorAll('.btn-feed-pet-modal').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      showFeedPetSelectModal();
+    });
+  });
+}
+
+function showFeedPetSelectModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const bagFish = state.bag.filter((item) => !item.isLocked);
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="feed-modal-scrim">
+      <div class="modal-content color-block block-cream" style="max-height: 80vh; overflow-y: auto; max-width: 380px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">FEED PET</div>
+          <button id="btn-close-feed" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #854d0e; font-size: 20px;">🐟 펫에게 먹이 주기</div>
+        <div class="t-subhead">먹이를 주면 경험치가 올라가고 스킬 위력이 영구 증가합니다!</div>
+
+        <div style="margin: 12px 0; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+          ${
+            bagFish.length === 0
+              ? '<div style="text-align: center; color: #94a3b8; padding: 30px;">먹이로 줄 수 있는 물고기가 없습니다.</div>'
+              : bagFish.map((item) => {
+                  const meta = getFishMeta(item.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES);
+                  return `
+                    <div style="padding: 8px 12px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+                      <div>
+                        <div style="font-weight: 700; font-size: 13px;">${meta.emoji} ${meta.name} (${item.size ? item.size.toFixed(1) : '0'}cm)</div>
+                        <div style="font-size: 11px; color: #059669; font-weight: 700;">+${Math.max(10, Math.round((item.price || 10) * 0.1))} EXP</div>
+                      </div>
+                      <button class="btn-primary btn-do-feed" data-uid="${item.uid}" style="height: 30px; font-size: 11px; padding: 0 10px; background: #ea580c;">먹이기</button>
+                    </div>
+                  `;
+                }).join('')
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-feed')?.addEventListener('click', () => {
+    showPetModal();
+  });
+
+  modalRoot.querySelectorAll('.btn-do-feed').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.uid;
+      const res = feedPet(uid);
+      if (res.ok) {
+        playSound('bite');
+        if (res.leveledUp) {
+          playSound('legendary');
+          showToast(`🎉 [${res.pet.name}]이(가) Lv.${res.currentLevel}로 레벨업했습니다! 스킬이 강화됩니다!`);
+        } else {
+          showToast(`😋 [${res.pet.name}]이(가) 맛있게 먹었습니다!`);
+        }
+        showFeedPetSelectModal();
+      }
+    });
+  });
+}
+
+// ========================================================
+// 🛸 7. 자동 낚시 드론 & 어군 탐지기 레이더 (Drone & Sonar Radar)
+// ========================================================
+
+export function showDroneModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const currentRegionDef = REGIONS.find((r) => r.id === state.currentRegion) || REGIONS[0];
+  const regionFishList = FISH.filter((f) => f.region === state.currentRegion);
+  const isDroneRunning = isDroneAutoActive();
+  const batteryCount = state.droneBattery || 0;
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="drone-modal-scrim">
+      <div class="modal-content color-block block-cyan" style="max-height: 85vh; overflow-y: auto; max-width: 440px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">AUTONOMOUS DRONE & SONAR</div>
+          <button id="btn-close-drone" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #0e7490; font-size: 20px;">🛸 자동 낚시 드론 & 어군 레이더</div>
+        <div class="t-subhead">현재 지역의 수중 생태계를 탐지하고 드론을 급파해 자동 수확합니다!</div>
+
+        <!-- 어군 초음파 레이더 UI -->
+        <div style="margin: 14px 0; background: #0f172a; border-radius: var(--radius-lg); padding: 14px; color: #38bdf8; position: relative; overflow: hidden; border: 1.5px solid #0284c7; box-shadow: inset 0 0 20px rgba(2, 132, 199, 0.3);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-weight: 800; font-size: 13px; color: #38bdf8;">📡 SONAR SCANNER: ${currentRegionDef.name}</span>
+            <span style="font-size: 11px; background: rgba(56, 189, 248, 0.2); color: #7dd3fc; padding: 2px 8px; border-radius: 9999px;">실시간 가동</span>
+          </div>
+          
+          <!-- 원형 레이더 화면 -->
+          <div style="width: 140px; height: 140px; margin: 10px auto; border-radius: 50%; border: 2px solid #0284c7; position: relative; background: radial-gradient(circle, #082f49 10%, #0369a1 80%, #0f172a 100%); overflow: hidden;">
+            <div style="position: absolute; top: 50%; left: 0; width: 100%; height: 1px; background: rgba(56, 189, 248, 0.4);"></div>
+            <div style="position: absolute; left: 50%; top: 0; width: 1px; height: 100%; background: rgba(56, 189, 248, 0.4);"></div>
+            <div style="position: absolute; top: 25%; left: 25%; width: 50%; height: 50%; border-radius: 50%; border: 1px dashed rgba(56, 189, 248, 0.3);"></div>
+            
+            <!-- 블립 핑 (물고기 반응) -->
+            <div style="position: absolute; top: 30%; left: 40%; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80;"></div>
+            <div style="position: absolute; top: 60%; left: 70%; width: 10px; height: 10px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 10px #fbbf24;"></div>
+            <div style="position: absolute; top: 75%; left: 35%; width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 6px #38bdf8;"></div>
+            <div style="position: absolute; top: 20%; left: 65%; width: 11px; height: 11px; border-radius: 50%; background: #c084fc; box-shadow: 0 0 12px #c084fc;"></div>
+          </div>
+
+          <div style="font-size: 12px; color: #94a3b8; text-align: center; margin-top: 6px;">
+            어군 밀도: <strong style="color: #4ade80;">최상</strong> · 대어 출현율 <strong style="color: #fbbf24;">+40% 감지</strong>
+          </div>
+        </div>
+
+        <!-- 현재 서식 어종 프리뷰 -->
+        <div style="margin-bottom: 14px;">
+          <div style="font-size: 13px; font-weight: 800; color: #155e75; margin-bottom: 6px;">📍 서식 어종 목록 (${regionFishList.length}종)</div>
+          <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;">
+            ${regionFishList.map((f) => `
+              <div style="flex-shrink: 0; padding: 6px 10px; border-radius: var(--radius-sm); background: #ffffff; border: 1px solid #cbd5e1; text-align: center; font-size: 11px;">
+                <div style="font-size: 18px;">${f.emoji}</div>
+                <div style="font-weight: 700; margin-top: 2px;">${f.name}</div>
+                <div class="badge-rarity rarity-${f.rarity}" style="font-size: 9px; padding: 1px 4px; margin-top: 2px;">${RARITIES[f.rarity]?.name || f.rarity}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 배터리 충전 및 오토 낚시 컨트롤 -->
+        <div style="background: #ffffff; border-radius: var(--radius-md); padding: 14px; border: 1px solid #cbd5e1;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 800; font-size: 14px; color: #0f172a;">🔋 잔여 배터리</div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 2px;">1회 가동 시 물고기 1마리를 자동 수확합니다.</div>
+            </div>
+            <div style="font-size: 20px; font-weight: 800; color: #0284c7;">
+              ${batteryCount}회
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button id="btn-charge-battery-gold" class="btn-secondary" style="flex: 1; height: 38px; font-size: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">
+              ⚡ 배터리 충전 (15,000G / +30회)
+            </button>
+          </div>
+        </div>
+
+        <!-- 드론 가동 시작/중지 버튼 -->
+        <div style="margin-top: 14px;">
+          ${
+            isDroneRunning
+              ? `<button id="btn-toggle-drone" class="btn-primary" style="width: 100%; height: 46px; font-size: 15px; font-weight: 800; background: #ef4444; color: #fff;">⏹️ 드론 오토 낚시 중지</button>`
+              : `<button id="btn-toggle-drone" class="btn-primary" style="width: 100%; height: 46px; font-size: 15px; font-weight: 800; background: #0891b2; color: #fff;" ${batteryCount <= 0 ? 'disabled style="opacity: 0.5;"' : ''}>🛸 드론 오토 낚시 출격</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-drone')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('drone-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'drone-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  document.getElementById('btn-charge-battery-gold')?.addEventListener('click', () => {
+    const cost = 15000;
+    if (state.gold < cost) {
+      showToast('골드가 부족합니다! (필요: 15,000G)');
+      return;
+    }
+    state.gold -= cost;
+    chargeDroneBattery(30);
+    playSound('catch');
+    showToast('🔋 드론 배터리가 30회 완충되었습니다!');
+    showDroneModal();
+  });
+
+  document.getElementById('btn-toggle-drone')?.addEventListener('click', () => {
+    if (isDroneAutoActive()) {
+      stopDroneAutoFishing('🛸 드론이 기지로 복귀했습니다.');
+    } else {
+      modalRoot.innerHTML = '';
+      startDroneAutoFishing();
+    }
+  });
+}
+
+// ========================================================
+// 🔮 8. 낚싯대 마법 룬 인챈트 각인 시스템 (Rune Enchanting)
+// ========================================================
+
+export function showEnchantModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const rodId = state.equippedRod;
+  const rodDef = RODS[rodId] || RODS.bamboo;
+  if (!state.rodRunes) state.rodRunes = {};
+  if (!state.rodRunes[rodId]) state.rodRunes[rodId] = [null, null, null];
+  const currentSlots = state.rodRunes[rodId];
+  const bonuses = getRodRuneBonuses(rodId);
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="enchant-modal-scrim">
+      <div class="modal-content color-block block-lilac" style="max-height: 85vh; overflow-y: auto; max-width: 440px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">RUNE ENCHANTMENT</div>
+          <button id="btn-close-enchant" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #6b21a8; font-size: 20px;">🔮 낚싯대 마법 룬 각인</div>
+        <div class="t-subhead">[${rodDef.emoji} ${rodDef.name}]에 태초의 마법 룬을 각인하여 특수 패시브를 부여합니다!</div>
+
+        <!-- 현재 슬롯 3개 상태 -->
+        <div style="margin: 14px 0; background: #ffffff; border-radius: var(--radius-md); padding: 14px; border: 1.5px solid #d8b4fe;">
+          <div style="font-weight: 800; font-size: 13px; color: #581c87; margin-bottom: 10px;">⚡ 룬 각인 소켓 (3슬롯)</div>
+          <div style="display: flex; gap: 8px;">
+            ${[0, 1, 2].map((slotIdx) => {
+              const runeId = currentSlots[slotIdx];
+              const rune = runeId ? RUNES[runeId] : null;
+              return `
+                <div style="flex: 1; padding: 10px; border-radius: var(--radius-md); background: ${rune ? '#faf5ff' : '#f8fafc'}; border: 1.5px dashed ${rune ? '#a855f7' : '#cbd5e1'}; text-align: center; min-height: 90px; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div style="font-size: 11px; font-weight: 700; color: #94a3b8;">슬롯 ${slotIdx + 1}</div>
+                  ${
+                    rune
+                      ? `
+                        <div>
+                          <div style="font-size: 20px;">${rune.emoji}</div>
+                          <div style="font-size: 11px; font-weight: 800; color: #6b21a8; margin-top: 2px;">${rune.name}</div>
+                        </div>
+                        <button class="btn-secondary btn-unequip-rune" data-slot="${slotIdx}" style="height: 24px; font-size: 10px; padding: 0 4px; border-color: #f87171; color: #ef4444; margin-top: 4px;">해제</button>
+                      `
+                      : `
+                        <div style="font-size: 11px; color: #94a3b8; margin: 10px 0;">비어있음</div>
+                        <div style="font-size: 10px; color: #cbd5e1;">-</div>
+                      `
+                  }
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- 통합 룬 보너스 요약 -->
+          <div style="margin-top: 12px; padding: 8px 12px; background: #f3e8ff; border-radius: var(--radius-sm); font-size: 11px; color: #6b21a8;">
+            <strong>✨ 적용 중인 각인 효과:</strong>
+            릴 파워 +${Math.round(bonuses.reelPower * 100)}% · 판매가 +${Math.round(bonuses.goldBoost * 100)}% · 잡기 영역 +${Math.round(bonuses.zoneWidth * 100)}% · 물고기 감속 -${Math.round(bonuses.fishSlow * 100)}%
+          </div>
+        </div>
+
+        <!-- 룬 상점 및 보유 룬 목록 -->
+        <div>
+          <div style="font-weight: 800; font-size: 13px; color: #581c87; margin-bottom: 8px;">📜 마법 룬 도감 & 인벤토리</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            ${Object.values(RUNES).map((r) => {
+              const ownedCount = (state.ownedRunes && state.ownedRunes[r.id]) || 0;
+              const hasEmptySlot = currentSlots.some((s) => s === null);
+              return `
+                <div style="padding: 10px 12px; border-radius: var(--radius-md); background: #ffffff; border: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center;">
+                  <div style="flex: 1; padding-right: 8px;">
+                    <div style="font-weight: 800; font-size: 13px; color: #1e293b;">${r.emoji} ${r.name} <span style="font-size: 11px; color: #0284c7;">(보유: ${ownedCount}개)</span></div>
+                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${r.desc}</div>
+                    <div style="font-size: 11px; font-weight: 700; color: #d97706; margin-top: 3px;">가격: ${r.price.toLocaleString()}G</div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 4px;">
+                    <button class="btn-secondary btn-buy-rune" data-rune-id="${r.id}" style="height: 28px; font-size: 11px; padding: 0 10px; background: #faf5ff; color: #7e22ce; border-color: #d8b4fe;">구매</button>
+                    <button class="btn-primary btn-equip-rune" data-rune-id="${r.id}" style="height: 28px; font-size: 11px; padding: 0 10px; background: #7c3aed;" ${ownedCount <= 0 || !hasEmptySlot ? 'disabled style="opacity: 0.4;"' : ''}>각인</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-enchant')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('enchant-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'enchant-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  // 룬 구매 이벤트
+  modalRoot.querySelectorAll('.btn-buy-rune').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const runeId = btn.dataset.runeId;
+      const res = buyRune(runeId);
+      if (res.ok) {
+        playSound('catch');
+        showToast(`✅ [${res.rune.name}]을(를) 구매했습니다!`);
+        showEnchantModal();
+      } else {
+        showToast(res.error);
+      }
+    });
+  });
+
+  // 룬 각인 이벤트 (첫 번째 빈 슬롯에 장착)
+  modalRoot.querySelectorAll('.btn-equip-rune').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const runeId = btn.dataset.runeId;
+      const emptySlotIdx = currentSlots.findIndex((s) => s === null);
+      if (emptySlotIdx === -1) {
+        showToast('모든 슬롯이 꽉 찼습니다. 기존 룬을 해제해 주세요.');
+        return;
+      }
+      const res = equipRune(rodId, emptySlotIdx, runeId);
+      if (res.ok) {
+        playSound('legendary');
+        showToast(`🔮 슬롯 ${emptySlotIdx + 1}에 [${res.rune.name}]을(를) 각인했습니다!`);
+        showEnchantModal();
+      } else {
+        showToast(res.error);
+      }
+    });
+  });
+
+  // 룬 해제 이벤트
+  modalRoot.querySelectorAll('.btn-unequip-rune').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const slotIdx = Number(btn.dataset.slot);
+      const res = unequipRune(rodId, slotIdx);
+      if (res.ok) {
+        showToast('룬 각인을 안전하게 해제하여 인벤토리로 회수했습니다.');
+        showEnchantModal();
+      }
+    });
+  });
+}
+
+// ========================================================
+// 👑 9. 명예 칭호 & 마일스톤 업적 시스템 (Honor Titles)
+// ========================================================
+
+export function showTitleModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  checkTitleUnlocks();
+  const unlocked = state.unlockedTitles || ['title_novice'];
+  const equipped = state.equippedTitle || 'title_novice';
+  const activeBonus = getActiveTitleBonus();
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="titles-modal-scrim">
+      <div class="modal-content color-block block-cream" style="max-height: 85vh; overflow-y: auto; max-width: 440px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">HONOR TITLES & ACHIEVEMENTS</div>
+          <button id="btn-close-titles" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #854d0e; font-size: 20px;">👑 명예 칭호 & 마일스톤</div>
+        <div class="t-subhead">위대한 업적을 달성하고 영구 패시브 효과를 지닌 칭호를 착용하세요!</div>
+
+        <!-- 현재 착용 중인 칭호 카드 -->
+        <div style="margin: 14px 0; background: #ffffff; border-radius: var(--radius-md); padding: 14px; border: 1.5px solid #fde047; box-shadow: 0 2px 10px rgba(234, 179, 8, 0.15);">
+          <div style="font-size: 12px; font-weight: 700; color: #a16207;">현재 착용 중인 칭호</div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+            <div style="font-weight: 800; font-size: 17px; color: #0f172a;">
+              ${TITLES.find((t) => t.id === equipped)?.emoji || '🎣'} ${TITLES.find((t) => t.id === equipped)?.name || '풋내기 낚시꾼'}
+            </div>
+            <span class="badge-rarity" style="background: #fef08a; color: #854d0e; font-weight: 800;">장착 중</span>
+          </div>
+          <div style="font-size: 12px; color: #059669; font-weight: 700; margin-top: 6px;">
+            ✨ ${TITLES.find((t) => t.id === equipped)?.effectDesc || '효과 없음'}
+          </div>
+        </div>
+
+        <!-- 칭호 목록 -->
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          ${TITLES.map((t) => {
+            const isUnlocked = unlocked.includes(t.id);
+            const isEquipped = equipped === t.id;
+            return `
+              <div style="padding: 12px; border-radius: var(--radius-md); background: ${isUnlocked ? '#ffffff' : '#f8fafc'}; border: 1px solid ${isEquipped ? '#eab308' : (isUnlocked ? '#cbd5e1' : '#e2e8f0')}; opacity: ${isUnlocked ? '1' : '0.65'}; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight: 800; font-size: 14px; color: ${isUnlocked ? '#1e293b' : '#64748b'};">
+                    ${t.emoji} ${t.name} ${isUnlocked ? '' : '🔒'}
+                  </div>
+                  <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${t.desc}</div>
+                  <div style="font-size: 11px; font-weight: 700; color: ${isUnlocked ? '#0284c7' : '#94a3b8'}; margin-top: 4px;">
+                    보너스: ${t.effectDesc}
+                  </div>
+                </div>
+                <div>
+                  ${
+                    isEquipped
+                      ? `<span style="font-size: 12px; font-weight: 800; color: #eab308;">👑 사용 중</span>`
+                      : (isUnlocked
+                          ? `<button class="btn-secondary btn-equip-title" data-title-id="${t.id}" style="height: 32px; font-size: 12px; padding: 0 12px; background: #fef9c3; color: #854d0e; border-color: #fde047; font-weight: 700;">장착</button>`
+                          : `<span style="font-size: 11px; color: #94a3b8; font-weight: 700;">미달성</span>`)
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-titles')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('titles-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'titles-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  modalRoot.querySelectorAll('.btn-equip-title').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const titleId = btn.dataset.titleId;
+      const res = equipTitle(titleId);
+      if (res.ok) {
+        playSound('catch');
+        showToast(`👑 [${res.title.name}] 칭호를 장착했습니다!`);
+        showTitleModal();
+      }
+    });
   });
 }

@@ -18,7 +18,7 @@ import { cycleWeather, updateWeatherVisual } from './weather.js';
 import { showRatesModal } from './collection.js';
 import { showRankingModal } from './ranking.js';
 import { showSlotMachineModal } from './minigame.js';
-import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal, showExpeditionModal, showTournamentModal } from './special-systems.js';
+import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal, showExpeditionModal, showTournamentModal, showPetModal, showDroneModal, showEnchantModal, showTitleModal } from './special-systems.js';
 
 function initTabs() {
   const tabButtons = document.querySelectorAll('.tab-item');
@@ -294,6 +294,31 @@ function initSettings() {
   const btnTournament = document.getElementById('btn-tournament');
   if (btnTournament) {
     btnTournament.addEventListener('click', showTournamentModal);
+  }
+
+  const btnPet = document.getElementById('btn-pet');
+  if (btnPet) {
+    btnPet.addEventListener('click', showPetModal);
+  }
+
+  const btnDrone = document.getElementById('btn-drone');
+  if (btnDrone) {
+    btnDrone.addEventListener('click', showDroneModal);
+  }
+
+  const btnEnchant = document.getElementById('btn-enchant');
+  if (btnEnchant) {
+    btnEnchant.addEventListener('click', showEnchantModal);
+  }
+
+  const btnTitles = document.getElementById('btn-titles');
+  if (btnTitles) {
+    btnTitles.addEventListener('click', showTitleModal);
+  }
+
+  const topbarTitleBadge = document.getElementById('topbar-title-badge');
+  if (topbarTitleBadge) {
+    topbarTitleBadge.addEventListener('click', showTitleModal);
   }
 
   const slotBtn = document.getElementById('btn-slot-machine');

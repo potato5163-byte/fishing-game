@@ -30,6 +30,10 @@ import {
   deactivateFever,
   addGold,
   getEffectiveBagCapacity,
+  getPetBonus,
+  useDroneBattery,
+  getActiveTitleBonus,
+  getRodRuneBonuses,
 } from './state.js';
 import { showToast, updateTopbar } from './ui.js';
 import { startReelGame, setReelHolding, isReelingActive } from './reel.js';
@@ -213,8 +217,14 @@ function stopCharging() {
 
   // 미끼 소모 (특수 미끼면 -1)
   const currentBait = BAITS[state.selectedBait] || BAITS.basic;
+  const petBonus = getPetBonus();
+  const isBaitSaved = petBonus && petBonus.skillType === 'save_bait' && Math.random() < petBonus.skillValue;
   if (!currentBait.infinite && (state.baits[state.selectedBait] || 0) > 0) {
-    state.baits[state.selectedBait] -= 1;
+    if (isBaitSaved) {
+      showToast(`🐾 [${petBonus.pet.name}]의 알뜰 조개 캐기 발동! 미끼를 아꼈습니다.`);
+    } else {
+      state.baits[state.selectedBait] -= 1;
+    }
   }
 
   state.stats.totalCasts = (state.stats.totalCasts || 0) + 1;
@@ -570,10 +580,19 @@ function handleReelFinish(result, fish) {
 
     // 결과 모달 노출 (NEW!, 최대 기록!, 왕관! 전달)
     showResultModal(fish, recordResult);
-  } else if (result === 'fail_escaped') {
-    showFailModal(MESSAGES.E07);
-  } else if (result === 'fail_timeout') {
-    showFailModal(MESSAGES.E08);
+  } else if (result === 'fail_escaped' || result === 'fail_timeout') {
+    const petBonus = getPetBonus();
+    if (petBonus && petBonus.skillType === 'save_catch' && Math.random() < petBonus.skillValue) {
+      playSound('catch');
+      showToast(`🐾 [${petBonus.pet.name}] 냥냥 건져올리기 발동! 물속으로 뛰어들어 ${fish.name}을(를) 건져왔습니다!`);
+      handleReelFinish('success', fish);
+      return;
+    }
+    if (result === 'fail_escaped') {
+      showFailModal(MESSAGES.E07);
+    } else {
+      showFailModal(MESSAGES.E08);
+    }
   }
 }
 
@@ -1126,5 +1145,155 @@ export function updateFishingIndicators() {
       baitSelect.value = 'basic';
       state.selectedBait = 'basic';
     }
+  }
+}
+
+// ==========================================
+// 🛸 자동 낚시 드론 시스템 (Autonomous Drone Fishing)
+// ==========================================
+let droneTimerId = null;
+
+export function isDroneAutoActive() {
+  return droneTimerId !== null;
+}
+
+export function startDroneAutoFishing() {
+  if (droneTimerId) return;
+
+  if (!state.droneBattery || state.droneBattery <= 0) {
+    showToast('🛸 드론 배터리가 방전되었습니다. 배터리를 먼저 충전해 주세요.');
+    return;
+  }
+
+  const effectiveCap = getEffectiveBagCapacity();
+  if (state.bag.length >= effectiveCap) {
+    showToast('🎒 가방이 가득 차 드론을 가동할 수 없습니다. 물고기를 먼저 비워주세요.');
+    return;
+  }
+
+  showToast('🛸 자동 낚시 드론이 수면 위로 출격했습니다! (자동 수확 시작)');
+  createDroneHud();
+
+  droneTimerId = setInterval(() => {
+    executeDroneCatchStep();
+  }, 2200);
+}
+
+export function stopDroneAutoFishing(reason = '') {
+  if (droneTimerId) {
+    clearInterval(droneTimerId);
+    droneTimerId = null;
+  }
+  removeDroneHud();
+  if (reason) {
+    showToast(reason);
+  }
+}
+
+function createDroneHud() {
+  removeDroneHud();
+  const hud = document.createElement('div');
+  hud.id = 'drone-floating-hud';
+  hud.style.cssText = `
+    position: fixed;
+    top: 60px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.95);
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 9999px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px solid #06b6d4;
+    font-size: 13px;
+  `;
+  hud.innerHTML = `
+    <span style="font-size: 16px;">🛸</span>
+    <span>드론 오토 낚시 중 <strong id="drone-hud-remains" style="color: #38bdf8;">(${state.droneBattery || 0}회 남음)</strong></span>
+    <button id="btn-stop-drone-hud" style="background: #ef4444; color: #fff; border: none; border-radius: 9999px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">중지</button>
+  `;
+  document.body.appendChild(hud);
+
+  document.getElementById('btn-stop-drone-hud')?.addEventListener('click', () => {
+    stopDroneAutoFishing('🛸 사용자에 의해 드론 오토 낚시가 중지되었습니다.');
+  });
+}
+
+function removeDroneHud() {
+  const existing = document.getElementById('drone-floating-hud');
+  if (existing) existing.remove();
+}
+
+function executeDroneCatchStep() {
+  if (!state.droneBattery || state.droneBattery <= 0) {
+    stopDroneAutoFishing('🛸 배터리가 모두 소진되어 드론이 기지로 복귀했습니다.');
+    return;
+  }
+
+  const effectiveCap = getEffectiveBagCapacity();
+  if (state.bag.length >= effectiveCap) {
+    stopDroneAutoFishing('🎒 가방이 가득 차 드론이 기지로 복귀했습니다.');
+    return;
+  }
+
+  // 배터리 1회 소모
+  useDroneBattery();
+
+  // HUD 남은 횟수 갱신
+  const remainsEl = document.getElementById('drone-hud-remains');
+  if (remainsEl) remainsEl.textContent = `(${state.droneBattery}회 남음)`;
+
+  // 현재 지역 물고기 선택
+  const regionFishList = FISH.filter((f) => f.region === state.currentRegion);
+  if (regionFishList.length === 0) return;
+
+  const currentBait = BAITS[state.selectedBait] || BAITS.basic;
+  const pickedRarity = weightedPick(currentBait.weights);
+
+  let candidateFish = regionFishList.filter((f) => f.rarity === pickedRarity);
+  if (candidateFish.length === 0) {
+    candidateFish = regionFishList;
+  }
+  const pickedFishDef = randomChoice(candidateFish);
+
+  // 크기 계산 (칭호 크기 보너스 포함)
+  let size = randomRange(pickedFishDef.minSize, pickedFishDef.maxSize);
+  const titleBonus = getActiveTitleBonus();
+  if (titleBonus && titleBonus.sizeMultiplier) {
+    size *= (1 + titleBonus.sizeMultiplier);
+  }
+  size = Number(size.toFixed(1));
+
+  // 황금 왕관 체크
+  const crownThreshold = pickedFishDef.minSize + (pickedFishDef.maxSize - pickedFishDef.minSize) * 0.95;
+  const isCrown = size >= crownThreshold;
+
+  // 가격 계산
+  let price = Math.round(pickedFishDef.basePrice * (size / pickedFishDef.minSize));
+  if (isCrown) price = Math.round(price * 1.5);
+
+  const bagItem = {
+    uid: 'drone_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+    fishId: pickedFishDef.id,
+    size: size,
+    price: price,
+    isCrown: isCrown,
+    caughtAt: new Date().toISOString(),
+  };
+
+  addFishToBag(bagItem);
+  recordCatch(pickedFishDef.id, size);
+  checkTournamentCatch(pickedFishDef, size);
+
+  playSound('catch');
+  updateTopbar();
+
+  // 가벼운 드론 수확 안내 토스트 (2마리마다 또는 희귀 이상 시)
+  if (pickedFishDef.rarity !== 'common' || isCrown || state.droneBattery % 3 === 0) {
+    showToast(`🛸 드론 수확: ${pickedFishDef.emoji} ${pickedFishDef.name} (${size}cm, +${price.toLocaleString()}G)`);
   }
 }

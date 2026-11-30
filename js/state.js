@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -17,6 +17,11 @@ export function createNewState() {
     ownedRods: [START.rod],
     equippedRod: START.rod,
     rodEnhancements: {}, // { bamboo: 0, carbon: 3, ... }
+    rodRunes: {}, // { rodId: [runeId1, runeId2] }
+    ownedRunes: {}, // { runeId: count }
+    droneBattery: 0, // 드론 잔여 자동 낚시 횟수
+    equippedTitle: 'title_novice',
+    unlockedTitles: ['title_novice'],
     baits: {
       worm: 0,
       shiny: 0,
@@ -380,15 +385,15 @@ export function sellFish(uid) {
   if (state.bag[index].isLocked) return -1; // 잠금된 물고기는 판매 불가
 
   const [fish] = state.bag.splice(index, 1);
-  let amount = fish.price || 0;
-
-  // 황금 자석 부적 보유 시 판매가 +30% 보너스
-  if (state.specialItems && state.specialItems.magnet_gold) {
-    amount = Math.round(amount * 1.3);
-  }
+  let basePrice = fish.price || 0;
+  const mult = getSellPriceMultiplier();
+  const amount = Math.round(basePrice * mult);
 
   state.gold += amount;
   state.stats.totalEarned = (state.stats.totalEarned || 0) + amount;
+
+  // 누적 골드 달성 시 칭호 해금 체크
+  checkTitleUnlocks();
 
   saveGame();
   updateTopbar();
@@ -400,15 +405,17 @@ export function sellAllFish() {
   const count = sellableFish.length;
   if (count === 0) return { count: 0, total: 0 };
 
-  const hasMagnet = state.specialItems && state.specialItems.magnet_gold;
+  const mult = getSellPriceMultiplier();
   const total = sellableFish.reduce((sum, item) => {
     let price = item.price || 0;
-    return sum + (hasMagnet ? Math.round(price * 1.3) : price);
+    return sum + Math.round(price * mult);
   }, 0);
 
   state.bag = state.bag.filter((item) => item.isLocked);
   state.gold += total;
   state.stats.totalEarned = (state.stats.totalEarned || 0) + total;
+
+  checkTitleUnlocks();
 
   saveGame();
   updateTopbar();
@@ -1323,6 +1330,278 @@ export function playSlotMachine() {
     prizeName,
     rewardGold,
     rewardBait,
+  };
+}
+
+// 🐾 펫 관리 함수들
+export function buyPet(petId) {
+  const pet = PETS.find((p) => p.id === petId);
+  if (!pet) return { ok: false, error: '존재하지 않는 펫입니다.' };
+  if (!state.ownedPets) state.ownedPets = [];
+  if (state.ownedPets.includes(petId)) return { ok: false, error: '이미 입양한 펫입니다.' };
+  if (state.gold < pet.price) return { ok: false, error: '골드가 부족합니다.' };
+
+  state.gold -= pet.price;
+  state.ownedPets.push(petId);
+  state.equippedPet = petId;
+  if (!state.petLevels) state.petLevels = {};
+  state.petLevels[petId] = 1;
+  if (!state.petExp) state.petExp = {};
+  state.petExp[petId] = 0;
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, pet };
+}
+
+export function equipPet(petId) {
+  if (!state.ownedPets || !state.ownedPets.includes(petId)) {
+    return { ok: false, error: '보유하지 않은 펫입니다.' };
+  }
+  state.equippedPet = petId;
+  saveGame();
+  return { ok: true };
+}
+
+export function feedPet(fishUid) {
+  if (!state.equippedPet) return { ok: false, error: '동행 중인 펫이 없습니다.' };
+  const pet = PETS.find((p) => p.id === state.equippedPet);
+  if (!pet) return { ok: false, error: '펫 정보가 없습니다.' };
+
+  const fishIdx = state.bag.findIndex((item) => item.uid === fishUid);
+  if (fishIdx === -1) return { ok: false, error: '물고기를 찾을 수 없습니다.' };
+  const [fish] = state.bag.splice(fishIdx, 1);
+
+  if (!state.petLevels) state.petLevels = {};
+  if (!state.petExp) state.petExp = {};
+  const currentLevel = state.petLevels[pet.id] || 1;
+  const currentExp = state.petExp[pet.id] || 0;
+
+  const gainExp = Math.max(10, Math.round((fish.price || 10) * 0.1));
+  const newExp = currentExp + gainExp;
+  const nextLevelExp = currentLevel * 100;
+
+  let leveledUp = false;
+  if (newExp >= nextLevelExp && currentLevel < 10) {
+    state.petLevels[pet.id] = currentLevel + 1;
+    state.petExp[pet.id] = newExp - nextLevelExp;
+    leveledUp = true;
+  } else {
+    state.petExp[pet.id] = newExp;
+  }
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, pet, fish, leveledUp, currentLevel: state.petLevels[pet.id] };
+}
+
+export function getPetBonus() {
+  if (!state.equippedPet) return null;
+  const pet = PETS.find((p) => p.id === state.equippedPet);
+  if (!pet) return null;
+
+  const level = (state.petLevels && state.petLevels[pet.id]) || 1;
+  const levelMult = 1 + (level - 1) * 0.1;
+
+  return {
+    pet,
+    level,
+    skillType: pet.skillType,
+    skillValue: pet.skillValue * levelMult,
+  };
+}
+
+// ==========================================
+// 🪙 판매 골드 배율 통합 계산 함수
+// ==========================================
+export function getSellPriceMultiplier() {
+  let mult = 1.0;
+  // 1. 황금 자석 부적 (+30%)
+  if (state.specialItems && state.specialItems.magnet_gold) {
+    mult += 0.3;
+  }
+  // 2. 낚싯대 마법 룬 (미다스의 황금 룬)
+  const runeBonus = getRodRuneBonuses(state.equippedRod);
+  if (runeBonus && runeBonus.goldBoost) {
+    mult += runeBonus.goldBoost;
+  }
+  // 3. 칭호 보너스
+  const titleBonus = getActiveTitleBonus();
+  if (titleBonus && titleBonus.sellMultiplier) {
+    mult += titleBonus.sellMultiplier;
+  }
+  // 4. 펫 보너스 (아기 천룡)
+  const petBonus = getPetBonus();
+  if (petBonus && petBonus.skillType === 'dragon_blessing') {
+    mult += petBonus.skillValue;
+  }
+  return mult;
+}
+
+// ==========================================
+// 🛸 3. 자동 낚시 드론 상태 함수
+// ==========================================
+export function chargeDroneBattery(amount = 30) {
+  state.droneBattery = (state.droneBattery || 0) + amount;
+  saveGame();
+  updateTopbar();
+  return state.droneBattery;
+}
+
+export function useDroneBattery() {
+  if (!state.droneBattery || state.droneBattery <= 0) {
+    return false;
+  }
+  state.droneBattery -= 1;
+  saveGame();
+  updateTopbar();
+  return true;
+}
+
+// ==========================================
+// 🔮 4. 낚싯대 마법 룬 인챈트 각인 시스템 함수
+// ==========================================
+export function buyRune(runeId) {
+  const rune = RUNES[runeId];
+  if (!rune) return { ok: false, error: '존재하지 않는 룬입니다.' };
+  if (state.gold < rune.price) return { ok: false, error: '골드가 부족합니다.' };
+
+  state.gold -= rune.price;
+  if (!state.ownedRunes) state.ownedRunes = {};
+  state.ownedRunes[runeId] = (state.ownedRunes[runeId] || 0) + 1;
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, rune };
+}
+
+export function equipRune(rodId, slotIndex, runeId) {
+  const rune = RUNES[runeId];
+  if (!rune) return { ok: false, error: '존재하지 않는 룬입니다.' };
+  if (!state.ownedRunes || !state.ownedRunes[runeId] || state.ownedRunes[runeId] <= 0) {
+    return { ok: false, error: '보유 중인 룬이 없습니다.' };
+  }
+
+  if (!state.rodRunes) state.rodRunes = {};
+  if (!state.rodRunes[rodId]) state.rodRunes[rodId] = [null, null, null];
+
+  // 기존 슬롯에 룬이 장착되어 있다면 회수
+  const oldRuneId = state.rodRunes[rodId][slotIndex];
+  if (oldRuneId) {
+    state.ownedRunes[oldRuneId] = (state.ownedRunes[oldRuneId] || 0) + 1;
+  }
+
+  // 신규 룬 장착 및 보유 수량 차감
+  state.ownedRunes[runeId] -= 1;
+  state.rodRunes[rodId][slotIndex] = runeId;
+
+  saveGame();
+  return { ok: true, rune };
+}
+
+export function unequipRune(rodId, slotIndex) {
+  if (!state.rodRunes || !state.rodRunes[rodId]) {
+    return { ok: false, error: '장착된 룬이 없습니다.' };
+  }
+  const runeId = state.rodRunes[rodId][slotIndex];
+  if (!runeId) return { ok: false, error: '슬롯이 이미 비어있습니다.' };
+
+  state.rodRunes[rodId][slotIndex] = null;
+  if (!state.ownedRunes) state.ownedRunes = {};
+  state.ownedRunes[runeId] = (state.ownedRunes[runeId] || 0) + 1;
+
+  saveGame();
+  return { ok: true, runeId };
+}
+
+export function getRodRuneBonuses(rodId) {
+  const result = {
+    reelPower: 0,
+    goldBoost: 0,
+    zoneWidth: 0,
+    hiddenLuck: 1.0,
+    fishSlow: 0,
+    instantCatchRate: 0,
+  };
+  if (!state.rodRunes || !state.rodRunes[rodId]) return result;
+
+  const runes = state.rodRunes[rodId];
+  runes.forEach((rId) => {
+    if (!rId || !RUNES[rId]) return;
+    const r = RUNES[rId];
+    if (r.type === 'reel_power') result.reelPower += r.value;
+    else if (r.type === 'gold_boost') result.goldBoost += r.value;
+    else if (r.type === 'zone_width') result.zoneWidth += r.value;
+    else if (r.type === 'hidden_luck') result.hiddenLuck *= r.value;
+    else if (r.type === 'fish_slow') result.fishSlow += r.value;
+    else if (r.type === 'instant_catch') result.instantCatchRate += r.value;
+  });
+
+  return result;
+}
+
+// ==========================================
+// 👑 5. 명예 칭호 & 마일스톤 업적 함수
+// ==========================================
+export function checkTitleUnlocks() {
+  if (!state.unlockedTitles) state.unlockedTitles = ['title_novice'];
+
+  const earned = state.stats?.totalEarned || 0;
+  const collectionCount = state.collection ? Object.keys(state.collection).length : 0;
+  const isVoidUnlocked = state.unlockedRegions?.includes('void_abyss');
+
+  TITLES.forEach((t) => {
+    if (state.unlockedTitles.includes(t.id)) return;
+    let unlocked = false;
+
+    if (t.id === 'title_gold_millionaire' && earned >= 1000000) unlocked = true;
+    else if (t.id === 'title_master_collector' && collectionCount >= 100) unlocked = true;
+    else if (t.id === 'title_void_walker' && isVoidUnlocked) unlocked = true;
+
+    if (unlocked) {
+      unlockTitle(t.id);
+    }
+  });
+}
+
+export function unlockTitle(titleId) {
+  if (!state.unlockedTitles) state.unlockedTitles = ['title_novice'];
+  if (state.unlockedTitles.includes(titleId)) return false;
+
+  const title = TITLES.find((t) => t.id === titleId);
+  if (!title) return false;
+
+  state.unlockedTitles.push(titleId);
+  saveGame();
+  showToast(`👑 새로운 칭호 획득: [${title.emoji} ${title.name}]!`);
+  return true;
+}
+
+export function equipTitle(titleId) {
+  if (!state.unlockedTitles || !state.unlockedTitles.includes(titleId)) {
+    return { ok: false, error: '해금되지 않은 칭호입니다.' };
+  }
+  const title = TITLES.find((t) => t.id === titleId);
+  if (!title) return { ok: false, error: '존재하지 않는 칭호입니다.' };
+
+  state.equippedTitle = titleId;
+  saveGame();
+  updateTopbar();
+  return { ok: true, title };
+}
+
+export function getActiveTitleBonus() {
+  if (!state.equippedTitle) return null;
+  const title = TITLES.find((t) => t.id === state.equippedTitle);
+  if (!title || title.effectType === 'none') return null;
+
+  return {
+    title,
+    sellMultiplier: title.effectType === 'sell_bonus' ? title.effectValue : (title.effectType === 'god_transcend' ? title.effectValue : 0),
+    sizeMultiplier: title.effectType === 'size_bonus' ? title.effectValue : 0,
+    bossSlayer: title.effectType === 'boss_slayer' ? title.effectValue : 0,
+    rareRate: title.effectType === 'rare_rate' ? title.effectValue : 0,
+    godTranscend: title.effectType === 'god_transcend',
   };
 }
 
