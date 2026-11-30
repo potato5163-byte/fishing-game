@@ -48,6 +48,9 @@
   --region-atlantis-top: #0d9488; --region-atlantis-bottom: #78350f;
   --region-chronos-top: #701a75; --region-chronos-bottom: #1e293b;
   --region-genesis-top: #fef08a; --region-genesis-bottom: #38bdf8;
+  --region-cyberpunk-top: #090d16; --region-cyberpunk-bottom: #1e1b4b;
+  --region-fairy_forest-top: #14532d; --region-fairy_forest-bottom: #064e3b;
+  --region-void_abyss-top: #020617; --region-void_abyss-bottom: #09090b;
 
   /* 간격 (8px 기준) */
   --space-hair: 1px;

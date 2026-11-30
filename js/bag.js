@@ -86,8 +86,8 @@ export function renderBag() {
                 const isLocked = !!item.isLocked;
                 return `
                 <div class="bag-item-row" data-uid="${item.uid}" style="${isLocked ? 'background: #f8fafc; border-left: 3.5px solid #f59e0b;' : ''}">
-                  <div class="bag-item-emoji" style="display: flex; align-items: center; justify-content: center; font-size: 26px;">
-                    ${fishMeta.emoji || getFishSvg(fishMeta.id, 40)}
+                  <div class="bag-item-emoji" style="display: flex; align-items: center; justify-content: center; width: 42px; height: 42px;">
+                    ${getFishSvg(fishMeta.id, 40)}
                   </div>
                   <div class="bag-item-info">
                     <div style="display: flex; align-items: center; gap: 6px;">

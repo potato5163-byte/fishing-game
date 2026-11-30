@@ -40,8 +40,8 @@ import { startReelGame, setReelHolding, isReelingActive } from './reel.js';
 import { isInstantBiteEnabled } from './debug.js';
 import { showKingCelebrationModal, triggerLotteryClaim } from './collection.js';
 import { playSound } from './sound.js';
-import { getCurrentWeather, updateWeatherVisual, cycleWeather, WEATHERS } from './weather.js';
-import { getFishSvg } from './fish-icons.js';
+import { getCurrentWeather, updateWeatherVisual, cycleWeather, WEATHERS, initEnvironmentCanvas, spawnCanvasSplash } from './weather.js';
+import { getFishSvg, getBoatSvg, getRodVisualStyle } from './fish-icons.js';
 import { checkTournamentCatch } from './special-systems.js';
 
 export const FishingState = {
@@ -804,6 +804,7 @@ export function initFishing() {
   updateFishingIndicators();
   updateFishingScene();
   updateFeverUI();
+  initEnvironmentCanvas();
 
   // 피버 타이머 1초 인터벌
   setInterval(() => {
@@ -908,8 +909,9 @@ function updateMainFishingLine(state) {
   path.setAttribute('d', `M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}`);
 }
 
-// 💦 물방울 스플래시 파티클 연출
+// 💦 물방울 스플래시 파티클 연출 (Canvas 물리 파티클 + DOM 폴백)
 function triggerWaterSplash(centerXPercent = 45, centerYPercent = 45, count = 8) {
+  spawnCanvasSplash(centerXPercent / 100, centerYPercent / 100, count);
   if (typeof document === 'undefined') return;
   const container = document.getElementById('water-splash-container');
   if (!container) return;
@@ -1091,6 +1093,21 @@ export function updateFishingScene() {
       case 'sky_ocean':
         decoHtml = '<span class="deco-item deco-sky">🌈 ☁️ 🪽</span>';
         break;
+      case 'rift':
+        decoHtml = '<span class="deco-item deco-timewarp">👾 ⚛️ 🌀</span>';
+        break;
+      case 'horizon':
+        decoHtml = '<span class="deco-item deco-abyss">🕳️ ✨ ☢️</span>';
+        break;
+      case 'atlantis':
+        decoHtml = '<span class="deco-item deco-palace">🏛️ 🔱 🪙</span>';
+        break;
+      case 'chronos':
+        decoHtml = '<span class="deco-item deco-timewarp">⏳ ⚙️ 🦕</span>';
+        break;
+      case 'genesis':
+        decoHtml = '<span class="deco-item deco-sky">🕊️ 🌟 🌳</span>';
+        break;
       case 'cyberpunk':
         decoHtml = '<span class="deco-item deco-cyber">🤖 🏙️ ⚡</span>';
         break;
@@ -1110,6 +1127,8 @@ export function updateFishingIndicators() {
   if (typeof document === 'undefined') return;
   const rodEl = document.getElementById('fishing-rod-indicator');
   const baitSelect = document.getElementById('fishing-bait-select');
+  const boatVisual = document.getElementById('fishing-boat-visual');
+  const rodVisual = document.getElementById('fishing-rod-visual');
 
   if (rodEl) {
     const rod = RODS[state.equippedRod] || RODS.bamboo;
@@ -1117,6 +1136,38 @@ export function updateFishingIndicators() {
     const enhanceTag = enhanceLevel > 0 ? ` (+${enhanceLevel}강)` : '';
     const boat = BOATS[state.equippedBoat] || BOATS.wood_raft;
     rodEl.textContent = `${rod.emoji} ${rod.name}${enhanceTag} · ${boat.emoji} ${boat.name}`;
+  }
+
+  if (boatVisual) {
+    boatVisual.innerHTML = getBoatSvg(state.equippedBoat || 'wood_raft');
+  }
+
+  if (rodVisual && typeof rodVisual.querySelectorAll === 'function') {
+    const style = getRodVisualStyle(state.equippedRod || 'bamboo');
+    rodVisual.classList.remove('rod-tier-common', 'rod-tier-rare', 'rod-tier-epic', 'rod-tier-legendary', 'rod-tier-mythic');
+    rodVisual.classList.add(`rod-tier-${style.tier}`);
+
+    const mainStops = rodVisual.querySelectorAll('#rodBlankGrad stop');
+    if (mainStops.length >= 4) {
+      mainStops[0].setAttribute('stop-color', style.c1);
+      mainStops[1].setAttribute('stop-color', style.c1);
+      mainStops[2].setAttribute('stop-color', style.c2);
+      mainStops[3].setAttribute('stop-color', style.tip);
+    }
+
+    const fpStops = document.querySelectorAll('#fpRodGrad stop');
+    if (fpStops.length >= 4) {
+      fpStops[0].setAttribute('stop-color', style.c1);
+      fpStops[1].setAttribute('stop-color', style.c1);
+      fpStops[2].setAttribute('stop-color', style.c2);
+      fpStops[3].setAttribute('stop-color', style.tip);
+    }
+
+    const tipGlow = document.getElementById('rod-tip-glow');
+    if (tipGlow && typeof tipGlow.setAttribute === 'function') {
+      tipGlow.setAttribute('fill', style.tip);
+      tipGlow.setAttribute('filter', `drop-shadow(0 0 10px ${style.tip})`);
+    }
   }
 
   if (baitSelect) {

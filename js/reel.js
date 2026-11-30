@@ -44,6 +44,17 @@ let animFrameId = null;
 let currentRodData = null;
 let enhanceBonus = 0;
 
+// 1인칭 릴 액션 Canvas FX 상태
+let reelFxCanvas = null;
+let reelFxCtx = null;
+let reelFxW = 400;
+let reelFxH = 300;
+let reelElapsed = 0;
+let hitstopTimer = 0;
+let speedLineTimer = 0;
+const reelParticles = [];
+const reelShockwaves = [];
+
 // QTE 특수 커맨드 상태 변수
 let qteActive = false;
 let qteSequence = [];
@@ -153,6 +164,7 @@ function resolveQTE(success) {
     progress = clamp(progress + 22, 0, 100);
     isStunned = true;
     stunTimer = 3.0; // 3초 완전 무력화
+    triggerImpactFx(fishX / 100, 0.45, '#fde047');
 
     if (oceanView) {
       oceanView.classList.add('smash-flash');
@@ -200,6 +212,7 @@ export function trySmashAction() {
     // 진행도 상승치도 난이도가 높을수록 적당한 긴장감 유지 (쉬운 고기 +20%, 신화급 +12%)
     const smashGain = Math.max(10, (20 - diff * 2) + (enhanceBonus * 1.2));
     progress = clamp(progress + smashGain, 0, 100);
+    triggerImpactFx(fishX / 100, 0.35, '#38bdf8');
 
     // 강타 플래시 & 화면 진동
     const oceanView = document.getElementById('reel-ocean-view');
@@ -292,6 +305,7 @@ export function startReelGame(fish, equippedRodId, onFinish) {
   const jumpAlert = document.getElementById('fish-jump-alert');
   if (jumpAlert) jumpAlert.hidden = true;
 
+  initReelFxCanvas();
   updateReelDOM();
   lastFrameTime = performance.now();
   animFrameId = requestAnimationFrame(gameLoop);
@@ -333,8 +347,15 @@ function gameLoop(currentTime) {
   lastFrameTime = currentTime;
   if (dt > FISHING_CONFIG.MAX_DT) dt = FISHING_CONFIG.MAX_DT;
 
-  updatePhysics(dt);
-  updateReelDOM();
+  reelElapsed += dt;
+  if (hitstopTimer > 0) {
+    hitstopTimer = Math.max(0, hitstopTimer - dt);
+    updateAndRenderReelFx(dt);
+  } else {
+    updatePhysics(dt);
+    updateReelDOM();
+    updateAndRenderReelFx(dt);
+  }
 
   // 승리 / 패배 검사
   if (progress >= 100) {
@@ -486,6 +507,8 @@ function updatePhysics(dt) {
   progress = clamp(progress, 0, 100);
 }
 
+let lastRenderedFishState = '';
+
 function updateReelDOM() {
   const crosshair = document.getElementById('reel-crosshair');
   const fish3D = document.getElementById('reel-fish-3d');
@@ -497,14 +520,17 @@ function updateReelDOM() {
   const timeText = document.getElementById('reel-hud-time');
   const firstPersonRod = document.getElementById('first-person-rod');
 
-  // 1. 조준선 위치
+  const runeBonuses = getRodRuneBonuses(state.equippedRod);
+  const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
+  const rodWidth = ((currentRodData ? currentRodData.trackingWidth : 26) + (enhanceBonus * 2.5)) * (1 + runeZone);
+  const isLockedOn = Math.abs(fishX - aimX) <= (rodWidth / 2);
+
+  // 1. 조준선 위치 및 실제 판정 크기 반영
   if (crosshair) {
     crosshair.style.left = `${aimX}%`;
-
-    const runeBonuses = getRodRuneBonuses(state.equippedRod);
-    const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
-    const rodWidth = ((currentRodData ? currentRodData.trackingWidth : 26) + (enhanceBonus * 2.5)) * (1 + runeZone);
-    const isLockedOn = Math.abs(fishX - aimX) <= (rodWidth / 2);
+    const visualDia = Math.max(66, Math.min(180, Math.round(rodWidth * 2.4)));
+    crosshair.style.width = `${visualDia}px`;
+    crosshair.style.height = `${visualDia}px`;
     if (isLockedOn) {
       crosshair.classList.add('is-locked');
     } else {
@@ -515,34 +541,21 @@ function updateReelDOM() {
   // 2. 3D 물고기 위치 & 점프 상태
   if (fish3D) {
     fish3D.style.left = `${fishX}%`;
-
-    if (isFishJumping) {
-      fish3D.classList.add('is-jumping');
-    } else {
-      fish3D.classList.remove('is-jumping');
-    }
-
-    if (isRageMode) {
-      fish3D.classList.add('is-rage-mode');
-    } else {
-      fish3D.classList.remove('is-rage-mode');
-    }
+    fish3D.classList.toggle('is-jumping', isFishJumping);
+    fish3D.classList.toggle('is-rage-mode', isRageMode);
   }
 
   if (fishEmoji) {
-    if (isStunned) {
-      fishEmoji.innerHTML = '<span style="font-size: 38px;">💫</span>';
-    } else {
-      const isAlreadyCaught = state.collection && !!state.collection[currentFish?.id];
-      if (isAlreadyCaught && currentFish) {
-        // 도감에 등록된 물고기는 고화질 전용 벡터 SVG 렌더링!
-        fishEmoji.innerHTML = getFishSvg(currentFish.id, 56);
-      } else {
-        // 미발견 물고기는 신비한 실루엣 물고기로 표시
-        fishEmoji.innerHTML = '<span style="font-size: 38px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.6));">🐟</span>';
+    const isAlreadyCaught = state.collection && !!state.collection[currentFish?.id];
+    const stateKey = isStunned ? 'stunned' : `${currentFish?.id}_${isAlreadyCaught ? 'known' : 'sil'}`;
+    if (lastRenderedFishState !== stateKey) {
+      lastRenderedFishState = stateKey;
+      if (isStunned) {
+        fishEmoji.innerHTML = '<span style="font-size: 38px;">💫</span>';
+      } else if (currentFish) {
+        fishEmoji.innerHTML = getFishSvg(currentFish.id, 58, !isAlreadyCaught);
       }
     }
-    // 물고기 진행 방향에 따라 좌우 반전
     fishEmoji.style.display = 'inline-block';
     fishEmoji.style.transform = fishTargetX > fishX ? 'scaleX(-1)' : 'scaleX(1)';
   }
@@ -551,20 +564,33 @@ function updateReelDOM() {
     jumpAlert.hidden = !isFishJumping;
   }
 
-  // 3. 낚싯줄 SVG 실시간 연결선 (낚싯대 끝 -> 물고기)
+  // 3. 낚싯줄 SVG 실시간 연결선 (1인칭 낚싯대 끝 -> 물고기)
+  const w = reelFxW || 380;
+  const h = reelFxH || 280;
+  const rodAngleDeg = -12 + (aimX - 50) * 0.42;
+  const rodTipX = w * 0.78 + (aimX - 50) * 1.4;
+  const rodTipY = h * (isHoldingReel ? 0.56 : 0.48);
+  const fishCoordX = (fishX / 100) * w;
+  const fishCoordY = isFishJumping ? h * 0.24 : h * 0.46;
+
   if (linePath) {
-    const rodEndX = (aimX * 3.6); // 대략적인 좌표 매핑
-    const fishCoordX = (fishX * 3.6);
-    const fishCoordY = isFishJumping ? 80 : 160;
-    linePath.setAttribute('d', `M 280 320 Q ${(rodEndX + fishCoordX) / 2} 240 ${fishCoordX} ${fishCoordY}`);
-    linePath.setAttribute('stroke', isFishJumping ? '#ef4444' : 'rgba(255,255,255,0.7)');
-    linePath.setAttribute('stroke-width', isFishJumping ? '3' : '2');
+    const sag = isFishJumping || isLockedOn ? -8 : 28;
+    const midX = (rodTipX + fishCoordX) / 2;
+    const midY = (rodTipY + fishCoordY) / 2 + sag;
+    linePath.setAttribute('d', `M ${rodTipX.toFixed(1)} ${rodTipY.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${fishCoordX.toFixed(1)} ${fishCoordY.toFixed(1)}`);
+    linePath.setAttribute('stroke', isFishJumping ? '#ef4444' : isLockedOn ? '#4ade80' : 'rgba(255,255,255,0.78)');
+    linePath.setAttribute('stroke-width', isFishJumping || isLockedOn ? '2.5' : '1.8');
   }
 
-  // 4. 1인칭 낚싯대 기울기 피드백
+  // 4. 1인칭 낚싯대 기울기 & 동적 휨새
   if (firstPersonRod) {
-    const rodAngle = -15 + (aimX - 50) * 0.4;
-    firstPersonRod.style.transform = `rotate(${rodAngle}deg)`;
+    firstPersonRod.style.transform = `rotate(${rodAngleDeg}deg)`;
+    const fpBlank = firstPersonRod.querySelector('.fp-rod-blank');
+    if (fpBlank) {
+      const bendOffset = isHoldingReel || isFishJumping ? 45 : 130;
+      const tipY = isHoldingReel || isFishJumping ? 48 : 20;
+      fpBlank.setAttribute('d', `M 170 240 Q 140 ${bendOffset} 50 ${tipY}`);
+    }
   }
 
   // 5. 진행도 및 HUD 정보
@@ -585,6 +611,9 @@ function finishGame(result) {
   qteActive = false;
   isFishJumping = false;
   isStunned = false;
+  lastRenderedFishState = '';
+  reelParticles.length = 0;
+  reelShockwaves.length = 0;
 
   if (animFrameId) {
     cancelAnimationFrame(animFrameId);
@@ -599,4 +628,202 @@ function finishGame(result) {
   if (onFinishCallback) {
     onFinishCallback(result, currentFish);
   }
+}
+
+// ========================================================
+// 🎨 1인칭 릴 액션 Canvas FX 엔진 (원근 파도, 물보라, 충격파, 집중선)
+// ========================================================
+
+function initReelFxCanvas() {
+  reelParticles.length = 0;
+  reelShockwaves.length = 0;
+  hitstopTimer = 0;
+  speedLineTimer = 0;
+  reelElapsed = 0;
+  lastRenderedFishState = '';
+
+  const canvas = document.getElementById('reel-fx-canvas');
+  if (!canvas || typeof canvas.getContext !== 'function') {
+    reelFxCanvas = null;
+    reelFxCtx = null;
+    return;
+  }
+  reelFxCanvas = canvas;
+  reelFxCtx = canvas.getContext('2d');
+  syncReelFxCanvasSize();
+}
+
+function syncReelFxCanvasSize() {
+  if (!reelFxCanvas || !reelFxCtx) return;
+  const parent = reelFxCanvas.parentElement;
+  if (!parent) return;
+  const rect = parent.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(rect.width * dpr);
+  const h = Math.round(rect.height * dpr);
+  if (reelFxCanvas.width !== w || reelFxCanvas.height !== h) {
+    reelFxCanvas.width = w;
+    reelFxCanvas.height = h;
+  }
+  reelFxW = rect.width;
+  reelFxH = rect.height;
+  reelFxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function triggerImpactFx(xNorm, yNorm, color = '#38bdf8') {
+  hitstopTimer = 0.055;
+  speedLineTimer = 0.35;
+  reelShockwaves.push({
+    x: xNorm * reelFxW,
+    y: yNorm * reelFxH,
+    r: 10,
+    maxR: Math.max(reelFxW, reelFxH) * 0.45,
+    alpha: 0.95,
+    color,
+  });
+  for (let i = 0; i < 20; i++) {
+    const angle = (Math.PI * 2 * i) / 20 + Math.random() * 0.3;
+    const speed = 110 + Math.random() * 170;
+    reelParticles.push({
+      x: xNorm * reelFxW,
+      y: yNorm * reelFxH,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: 2.5 + Math.random() * 3,
+      life: 0,
+      maxLife: 0.45 + Math.random() * 0.25,
+      color,
+    });
+  }
+}
+
+function updateAndRenderReelFx(dt) {
+  if (!reelFxCtx) return;
+  syncReelFxCanvasSize();
+  const ctx = reelFxCtx;
+  ctx.clearRect(0, 0, reelFxW, reelFxH);
+
+  // 물고기 이동 물보라 생성
+  if (!isFishJumping && Math.random() < (isRageMode ? 0.75 : 0.4)) {
+    reelParticles.push({
+      x: (fishX / 100) * reelFxW + (Math.random() - 0.5) * 20,
+      y: reelFxH * 0.47,
+      vx: (Math.random() - 0.5) * 60,
+      vy: -55 - Math.random() * 75,
+      r: 1.8 + Math.random() * 2.2,
+      life: 0,
+      maxLife: 0.45,
+      color: isRageMode ? '#fca5a5' : '#bae6fd',
+    });
+  }
+
+  drawPerspectiveWaterGrid(ctx);
+  updateAndDrawReelParticles(ctx, dt);
+  updateAndDrawShockwaves(ctx, dt);
+  if (isRageMode) drawRageLightning(ctx);
+  if (speedLineTimer > 0) {
+    speedLineTimer = Math.max(0, speedLineTimer - dt);
+    drawSpeedLines(ctx, speedLineTimer / 0.35);
+  }
+}
+
+function drawPerspectiveWaterGrid(ctx) {
+  const horizonY = reelFxH * 0.3;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 6; i++) {
+    const t = ((i / 6 + reelElapsed * 0.28) % 1);
+    const y = horizonY + Math.pow(t, 1.7) * (reelFxH - horizonY);
+    ctx.globalAlpha = t * 0.45;
+    ctx.beginPath();
+    for (let x = 0; x <= reelFxW; x += 16) {
+      const wave = Math.sin(x * 0.04 + reelElapsed * 4 + i) * (2 + t * 3);
+      if (x === 0) ctx.moveTo(x, y + wave);
+      else ctx.lineTo(x, y + wave);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function updateAndDrawReelParticles(ctx, dt) {
+  for (let i = reelParticles.length - 1; i >= 0; i--) {
+    const p = reelParticles[i];
+    p.life += dt;
+    if (p.life >= p.maxLife) {
+      reelParticles.splice(i, 1);
+      continue;
+    }
+    p.vy += 280 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    ctx.globalAlpha = Math.max(0, 1 - p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function updateAndDrawShockwaves(ctx, dt) {
+  for (let i = reelShockwaves.length - 1; i >= 0; i--) {
+    const sw = reelShockwaves[i];
+    sw.r += 420 * dt;
+    sw.alpha -= dt * 2.1;
+    if (sw.alpha <= 0 || sw.r >= sw.maxR) {
+      reelShockwaves.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.strokeStyle = sw.color;
+    ctx.globalAlpha = sw.alpha;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRageLightning(ctx) {
+  const fx = (fishX / 100) * reelFxW;
+  const fy = (isFishJumping ? 0.25 : 0.45) * reelFxH;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+  ctx.lineWidth = 2;
+  for (let b = 0; b < 2; b++) {
+    ctx.beginPath();
+    let cx = fx + (Math.random() - 0.5) * 20;
+    let cy = fy + (Math.random() - 0.5) * 20;
+    ctx.moveTo(cx, cy);
+    for (let s = 0; s < 3; s++) {
+      cx += (Math.random() - 0.5) * 34;
+      cy += (Math.random() - 0.5) * 34;
+      ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSpeedLines(ctx, ratio) {
+  const cx = reelFxW * 0.5;
+  const cy = reelFxH * 0.42;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${(ratio * 0.45).toFixed(2)})`;
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 16; i++) {
+    const angle = (Math.PI * 2 * i) / 16 + reelElapsed * 2;
+    const inner = Math.min(reelFxW, reelFxH) * 0.26;
+    const outer = Math.max(reelFxW, reelFxH) * 0.72;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
+    ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
+    ctx.stroke();
+  }
+  ctx.restore();
 }

@@ -12,6 +12,7 @@ import { showToast, updateTopbar, switchTab } from './ui.js';
 import { startReelGame } from './reel.js';
 import { playSound } from './sound.js';
 import { getFishMeta, formatGold, randomRange, randomChoice } from './utils.js';
+import { getFishSvg } from './fish-icons.js';
 import { startDroneAutoFishing, stopDroneAutoFishing, isDroneAutoActive } from './fishing.js';
 
 // ========================================================
@@ -557,8 +558,8 @@ function showFusionResultModal(hybrid, finalPrice, parent1, parent2) {
         </div>
 
         <div style="margin: 18px 0; padding: 20px; background: ${isMythic ? '#0f172a' : '#ffffff'}; border-radius: var(--radius-lg); border: 2px solid ${isMythic ? '#7c3aed' : isLegendary ? '#fbbf24' : '#a7f3d0'};">
-          <div style="font-size: 68px; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.3)); animation: bounce 1s infinite alternate;">
-            ${hybrid.emoji}
+          <div style="display: flex; justify-content: center; align-items: center; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.3)); animation: bounce 1s infinite alternate;">
+            ${getFishSvg(hybrid.id, 96)}
           </div>
           <div style="font-size: 20px; font-weight: 900; margin-top: 10px; color: ${isMythic ? '#ffffff' : '#065f46'};">
             ${hybrid.name}

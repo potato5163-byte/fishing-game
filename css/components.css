@@ -2964,3 +2964,142 @@
   box-shadow: 0 0 35px #f59e0b, inset 0 0 20px rgba(245, 158, 11, 0.4) !important;
   border-color: #f59e0b !important;
 }
+
+/* ========================================================
+   🎨 초고화질 Canvas 2D 엔진 + 18지역 풀 테마 + 선박/장비 비주얼
+   ======================================================== */
+
+.fishing-env-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.reel-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 장착된 낚싯배 실시간 벡터 비주얼 (수면 위 둥실둥실) */
+.fishing-boat-visual {
+  position: absolute;
+  left: 6%;
+  top: 34%;
+  width: 112px;
+  height: 68px;
+  pointer-events: none;
+  z-index: 4;
+  transform-origin: center bottom;
+  animation: boat-bobbing 3.4s ease-in-out infinite;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+}
+
+@keyframes boat-bobbing {
+  0%, 100% { transform: translateY(0px) rotate(-1.8deg); }
+  50% { transform: translateY(-4px) rotate(1.8deg); }
+}
+
+/* 장착된 낚싯대 등급별 오라 */
+.fishing-rod-container.rod-tier-rare {
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
+}
+.fishing-rod-container.rod-tier-epic {
+  filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.75));
+}
+.fishing-rod-container.rod-tier-legendary {
+  filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.85));
+}
+.fishing-rod-container.rod-tier-mythic {
+  filter: drop-shadow(0 0 20px rgba(236, 72, 153, 0.9));
+  animation: mythic-rod-aura 2.5s ease-in-out infinite alternate;
+}
+
+@keyframes mythic-rod-aura {
+  from { filter: drop-shadow(0 0 14px rgba(236, 72, 153, 0.85)); }
+  to { filter: drop-shadow(0 0 24px rgba(6, 182, 212, 0.95)); }
+}
+
+/* 11~18번 신규 지역 배경 & 카드 & 도감 테마 완전 지원 */
+.fishing-scene.region-rift {
+  background: linear-gradient(to bottom, var(--region-rift-top) 0%, var(--region-rift-top) 45%, var(--region-rift-bottom) 45%, var(--region-rift-bottom) 100%);
+}
+.fishing-scene.region-horizon {
+  background: linear-gradient(to bottom, var(--region-horizon-top) 0%, var(--region-horizon-top) 45%, var(--region-horizon-bottom) 45%, var(--region-horizon-bottom) 100%);
+}
+.fishing-scene.region-atlantis {
+  background: linear-gradient(to bottom, var(--region-atlantis-top) 0%, var(--region-atlantis-top) 45%, var(--region-atlantis-bottom) 45%, var(--region-atlantis-bottom) 100%);
+}
+.fishing-scene.region-chronos {
+  background: linear-gradient(to bottom, var(--region-chronos-top) 0%, var(--region-chronos-top) 45%, var(--region-chronos-bottom) 45%, var(--region-chronos-bottom) 100%);
+}
+.fishing-scene.region-genesis {
+  background: linear-gradient(to bottom, var(--region-genesis-top) 0%, var(--region-genesis-top) 45%, var(--region-genesis-bottom) 45%, var(--region-genesis-bottom) 100%);
+}
+.fishing-scene.region-cyberpunk {
+  background: linear-gradient(to bottom, var(--region-cyberpunk-top) 0%, var(--region-cyberpunk-top) 45%, var(--region-cyberpunk-bottom) 45%, var(--region-cyberpunk-bottom) 100%);
+}
+.fishing-scene.region-fairy_forest {
+  background: linear-gradient(to bottom, var(--region-fairy_forest-top) 0%, var(--region-fairy_forest-top) 45%, var(--region-fairy_forest-bottom) 45%, var(--region-fairy_forest-bottom) 100%);
+}
+.fishing-scene.region-void_abyss {
+  background: linear-gradient(to bottom, var(--region-void_abyss-top) 0%, var(--region-void_abyss-top) 45%, var(--region-void_abyss-bottom) 45%, var(--region-void_abyss-bottom) 100%);
+}
+
+.region-card.region-rift { background: linear-gradient(to bottom, var(--region-rift-top), var(--region-rift-bottom)); color: #fff; }
+.region-card.region-horizon { background: linear-gradient(to bottom, var(--region-horizon-top), var(--region-horizon-bottom)); color: #fff; }
+.region-card.region-atlantis { background: linear-gradient(to bottom, var(--region-atlantis-top), var(--region-atlantis-bottom)); color: #fff; }
+.region-card.region-chronos { background: linear-gradient(to bottom, var(--region-chronos-top), var(--region-chronos-bottom)); color: #fff; }
+.region-card.region-genesis { background: linear-gradient(to bottom, var(--region-genesis-top), var(--region-genesis-bottom)); }
+.region-card.region-cyberpunk { background: linear-gradient(to bottom, var(--region-cyberpunk-top), var(--region-cyberpunk-bottom)); color: #38bdf8; border: 1px solid #ec4899; }
+.region-card.region-fairy_forest { background: linear-gradient(to bottom, var(--region-fairy_forest-top), var(--region-fairy_forest-bottom)); color: #dcfce7; }
+.region-card.region-void_abyss { background: linear-gradient(to bottom, var(--region-void_abyss-top), var(--region-void_abyss-bottom)); color: #e2e8f0; border: 1px solid #6366f1; }
+
+.scenery-cyberpunk {
+  background: radial-gradient(circle at 25% 35%, rgba(236, 72, 153, 0.45) 0%, transparent 50%),
+              radial-gradient(circle at 75% 30%, rgba(6, 182, 212, 0.45) 0%, transparent 50%),
+              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><rect x="20" y="30" width="32" height="90" fill="%230f172a"/><rect x="65" y="15" width="44" height="105" fill="%231e1b4b"/><rect x="130" y="45" width="28" height="75" fill="%230f172a"/><rect x="180" y="10" width="52" height="110" fill="%231e1b4b"/><rect x="260" y="35" width="38" height="85" fill="%230f172a"/><rect x="320" y="20" width="48" height="100" fill="%231e1b4b"/><rect x="400" y="40" width="40" height="80" fill="%230f172a"/><line x1="72" y1="25" x2="100" y2="25" stroke="%2306b6d4" stroke-width="2"/><line x1="190" y1="22" x2="220" y2="22" stroke="%23ec4899" stroke-width="2"/><line x1="330" y1="32" x2="356" y2="32" stroke="%2322d3ee" stroke-width="2"/></svg>') bottom repeat-x;
+  background-size: cover;
+}
+
+.scenery-fairy_forest {
+  background: radial-gradient(circle at 50% 25%, rgba(167, 243, 208, 0.35) 0%, transparent 60%),
+              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 Q80,30 160,120 Q250,10 340,120 Q420,40 500,120 Z" fill="%23064e3b" opacity="0.65"/><circle cx="150" cy="45" r="14" fill="%23fbcfe8" opacity="0.45"/><circle cx="350" cy="50" r="16" fill="%23a7f3d0" opacity="0.45"/></svg>') bottom repeat-x;
+  background-size: cover;
+}
+
+.scenery-void_abyss {
+  background: radial-gradient(circle at 50% 45%, rgba(99, 102, 241, 0.35) 0%, rgba(15, 23, 42, 0.9) 55%, #000000 100%);
+}
+
+/* 도감 신규 지역 카드 테마 */
+.theme-rift { background: radial-gradient(circle, #3b0764 0%, #09090b 100%); border: 1.5px solid #a855f7; color: #e9d5ff; }
+.theme-horizon { background: radial-gradient(circle, #1e1b4b 0%, #020617 100%); border: 1.5px solid #f59e0b; color: #fde68a; }
+.theme-atlantis { background: radial-gradient(circle, #115e59 0%, #042f2e 100%); border: 1.5px solid #2dd4bf; color: #99f6e4; }
+.theme-chronos { background: radial-gradient(circle, #4a044e 0%, #1e293b 100%); border: 1.5px solid #f472b6; color: #fbcfe8; }
+.theme-genesis { background: radial-gradient(circle, #fef08a 0%, #bae6fd 100%); border: 1.5px solid #38bdf8; color: #0369a1; }
+.theme-cyberpunk { background: radial-gradient(circle, #1e1b4b 0%, #090d16 100%); border: 1.5px solid #06b6d4; color: #22d3ee; box-shadow: 0 0 10px rgba(6,182,212,0.4); }
+.theme-fairy_forest { background: radial-gradient(circle, #065f46 0%, #022c22 100%); border: 1.5px solid #4ade80; color: #bbf7d0; }
+.theme-void_abyss { background: radial-gradient(circle, #0f172a 0%, #000000 100%); border: 1.5px solid #818cf8; color: #c7d2fe; box-shadow: 0 0 12px rgba(129,140,248,0.4); }
+
+/* 스매시/입질 히트 플래시 오버레이 */
+.reel-ocean-view.smash-flash::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0%, rgba(56, 189, 248, 0.3) 50%, transparent 80%);
+  pointer-events: none;
+  z-index: 9;
+  animation: smash-flash-fade 0.35s ease-out forwards;
+}
+
+@keyframes smash-flash-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

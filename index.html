@@ -46,10 +46,16 @@
             <!-- 원경 2.5D 실루엣 배경 레이어 -->
             <div id="fishing-scenery-backdrop" class="fishing-scenery-backdrop"></div>
 
+            <!-- 실시간 60fps Canvas 2D 환경·수면·생태계·날씨·파티클 렌더링 레이어 -->
+            <canvas id="fishing-env-canvas" class="fishing-env-canvas"></canvas>
+
             <div class="fishing-scene-eyebrow t-eyebrow" id="fishing-eyebrow">FISHING · 잔잔한 호수</div>
             <div id="fishing-deco-container" class="fishing-deco-container">
               <span class="deco-item deco-lake">🌿 🌿</span>
             </div>
+
+            <!-- 장착된 낚싯배 실시간 벡터 비주얼 -->
+            <div id="fishing-boat-visual" class="fishing-boat-visual"></div>
             
             <!-- 실시간 낚싯대 및 낚싯줄 베지어 SVG 곡선 -->
             <svg id="fishing-main-line-svg" class="fishing-main-line-svg" viewBox="0 0 480 320" preserveAspectRatio="none">
@@ -179,6 +185,9 @@
                 <div class="reel-wave-layer wave-layer-back"></div>
                 <div class="reel-wave-layer wave-layer-mid"></div>
                 <div class="reel-wave-layer wave-layer-front"></div>
+
+                <!-- 1인칭 릴 액션 실시간 60fps Canvas FX 레이어 -->
+                <canvas id="reel-fx-canvas" class="reel-fx-canvas"></canvas>
 
                 <!-- 낚싯줄 SVG (낚싯대 끝 -> 찌/물고기 연결선) -->
                 <svg class="reel-line-svg" id="reel-line-svg">
