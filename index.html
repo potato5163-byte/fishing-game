@@ -418,6 +418,14 @@
   <div id="toast-root" aria-live="polite"></div>
   <div id="modal-root"></div>
 
+  <script>
+    if (window.location.protocol === 'file:') {
+      const warn = document.createElement('div');
+      warn.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,0.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:sans-serif;gap:12px;';
+      warn.innerHTML = '<div style="font-size:40px;">🌐</div><div style="font-size:18px;font-weight:800;">로컬 서버로 실행해 주세요!</div><div style="font-size:14px;color:#cbd5e1;line-height:1.6;">index.html 파일을 직접 더블클릭(file://)하면 브라우저 보안 정책(CORS) 때문에 게임 스크립트가 실행되지 않습니다.<br><br>터미널에서 <code style="background:#1e293b;padding:4px 8px;border-radius:6px;color:#38bdf8;">npx serve .</code> 실행 후 표시된 주소(http://localhost:3000 등)로 접속해 주세요.</div>';
+      document.body.appendChild(warn);
+    }
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

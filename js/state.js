@@ -270,6 +270,8 @@ function validateSavedData(d) {
 }
 
 function sanitizeSavedData(d) {
+  const defaults = createNewState();
+
   // 알 수 없는 물고기/지역/낚싯대 제거
   const validRegionIds = REGIONS.map((r) => r.id);
   d.unlockedRegions = d.unlockedRegions.filter((id) => validRegionIds.includes(id));
@@ -291,12 +293,26 @@ function sanitizeSavedData(d) {
     ...HYBRID_FISH.map((f) => f.id),
     ...VORTEX_BOSSES.map((f) => f.id),
   ];
-  d.bag = d.bag.filter((item) => validFishIds.includes(item.fishId));
+  d.bag = d.bag.filter((item) => item && validFishIds.includes(item.fishId));
   for (const fid of Object.keys(d.collection)) {
     if (!validFishIds.includes(fid)) {
       delete d.collection[fid];
     }
   }
+
+  // 구버전 세이브의 누락/null 중첩 객체 및 배열 안전 병합
+  d.baits = { ...defaults.baits, ...(d.baits || {}) };
+  d.specialItems = { ...defaults.specialItems, ...(d.specialItems || {}) };
+  d.stats = { ...defaults.stats, ...(d.stats || {}) };
+  if (!d.rodRunes || typeof d.rodRunes !== 'object') d.rodRunes = {};
+  if (!d.ownedRunes || typeof d.ownedRunes !== 'object') d.ownedRunes = {};
+  if (!Array.isArray(d.unlockedTitles) || d.unlockedTitles.length === 0) {
+    d.unlockedTitles = [...defaults.unlockedTitles];
+  }
+  if (!d.equippedTitle) d.equippedTitle = defaults.equippedTitle;
+  if (typeof d.droneBattery !== 'number') d.droneBattery = 0;
+  if (!Array.isArray(d.ownedBoats) || d.ownedBoats.length === 0) d.ownedBoats = ['wood_raft'];
+  if (!d.equippedBoat || !BOATS[d.equippedBoat]) d.equippedBoat = 'wood_raft';
 }
 
 function handleBrokenSave(raw) {
