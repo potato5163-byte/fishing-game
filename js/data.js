@@ -32,6 +32,9 @@ export const REGIONS = [
   { id: 'atlantis', name: '아틀란티스 신전', desc: '수억 년 전 가라앉은 초고대 기계 문명의 황금 성역', unlockPrice: 200000000, requiredCollection: 115, completeReward: 80000000 },
   { id: 'chronos', name: '시간의 태엽 나선', desc: '선사 시대 고대어와 3000년 미래 기계어가 공존하는 시간 바다', unlockPrice: 500000000, requiredCollection: 125, completeReward: 200000000 },
   { id: 'genesis', name: '창세의 에테르 성소', desc: '우주 만물 생명의 기원이 태동한 궁극의 성역 바다', unlockPrice: 1000000000, requiredCollection: 135, completeReward: 500000000 },
+  { id: 'cyberpunk', name: '네온 사이버 시티', desc: '해저 깊은 곳 네온 홀로그램과 기계 문명이 살아 숨쉬는 사이버 바다', unlockPrice: 2500000000, requiredCollection: 145, completeReward: 1000000000 },
+  { id: 'fairy_forest', name: '정령의 요정 숲', desc: '태초 세계수의 신비로운 이슬과 요정 정령들이 노니는 신성한 폭포', unlockPrice: 6000000000, requiredCollection: 155, completeReward: 2500000000 },
+  { id: 'void_abyss', name: '무(無)의 공허 성역', desc: '빛과 어둠, 시공간마저 소멸된 무한의 절대 공허 심연', unlockPrice: 15000000000, requiredCollection: 165, completeReward: 6000000000 },
 ];
 
 // 미끼 8종 (신화 확률 포함)
@@ -370,6 +373,42 @@ export const FISH = [
   { id: 'world_tree_leviathan', region: 'genesis', name: '세계수 뿌리 레비아탄', emoji: '🌳', rarity: 'epic', minSize: 2000, maxSize: 5000, basePrice: 35000000, difficulty: 5, desc: '우주를 떠받치는 이그드라실의 뿌리를 지키는 영물' },
   { id: 'seraphim_omega_whale', region: 'genesis', name: '치천사 오메가 세라프', emoji: '🪽', rarity: 'epic', minSize: 3000, maxSize: 8000, basePrice: 60000000, difficulty: 5, desc: '열두 장의 날개를 펼치고 창세의 성가를 부르는 고래' },
   { id: 'genesis_supreme_ouroboros', region: 'genesis', name: '궁극 창조신 인피니티 우로보로스', emoji: '♾️', rarity: 'mythic', minSize: 5000, maxSize: 99999, basePrice: 300000000, difficulty: 5, desc: '♾️[궁극 초월] 온 우주 만물의 시작이자 영원한 무한을 상징하는 전지전능 창조신' },
+
+  // 16. 네온 사이버 시티 (cyberpunk) - 10마리
+  { id: 'cyber_guppy', region: 'cyberpunk', name: '네온 비트 송사리', emoji: '👾', rarity: 'common', minSize: 15, maxSize: 40, basePrice: 2000000, difficulty: 5, desc: '8비트 전자 사운드를 내며 반짝이는 디지털 송사리' },
+  { id: 'neon_tetra', region: 'cyberpunk', name: '홀로그램 프리즘 테트라', emoji: '🐠', rarity: 'common', minSize: 20, maxSize: 50, basePrice: 2500000, difficulty: 5, desc: 'RGB 네온 빛으로 몸 색상이 실시간 전환돼요' },
+  { id: 'glitch_dace', region: 'cyberpunk', name: '글리치 픽셀 갈겨니', emoji: '🐟', rarity: 'common', minSize: 25, maxSize: 60, basePrice: 3000000, difficulty: 5, desc: '물살을 가를 때마다 화면 글리치 노이즈가 발생해요' },
+  { id: 'fiber_optic_eel', region: 'cyberpunk', name: '광섬유 데이터 케이블 장어', emoji: '🐍', rarity: 'rare', minSize: 120, maxSize: 300, basePrice: 15000000, difficulty: 5, desc: '초당 100Tbps의 대용량 데이터를 전송하며 유영해요' },
+  { id: 'laser_mandarin', region: 'cyberpunk', name: '고출력 레이저 쏘가리', emoji: '🐠', rarity: 'rare', minSize: 80, maxSize: 200, basePrice: 18000000, difficulty: 5, desc: '아가미에서 붉은 레이저 조준선을 뿜어냅니다' },
+  { id: 'circuit_board_catfish', region: 'cyberpunk', name: '나노 메인보드 메기', emoji: '🐱', rarity: 'rare', minSize: 150, maxSize: 350, basePrice: 22000000, difficulty: 5, desc: '수염이 금도금 전선으로 이루어져 있어요' },
+  { id: 'cyber_plasma_swordfish', region: 'cyberpunk', name: '플라즈마 커터 돛새치', emoji: '🗡️', rarity: 'epic', minSize: 300, maxSize: 700, basePrice: 80000000, difficulty: 5, desc: '부리 끝의 고열 플라즈마로 바닷물을 증발시킵니다' },
+  { id: 'quantum_cpu_tuna', region: 'cyberpunk', name: '초전도 양자 연산 참치', emoji: '🐟', rarity: 'epic', minSize: 250, maxSize: 600, basePrice: 120000000, difficulty: 5, desc: '절대영도에서 양자 얽힘으로 고속 유영해요' },
+  { id: 'matrix_server_whale', region: 'cyberpunk', name: '클라우드 메인프레임 백경', emoji: '🐋', rarity: 'legendary', minSize: 2500, maxSize: 7000, basePrice: 500000000, difficulty: 5, desc: '몸속에 전 인류의 디지털 기억을 보관하는 서버 고래' },
+  { id: 'ai_overlord_megalodon', region: 'cyberpunk', name: '초지능 싱귤래리티 메갈로돈', emoji: '🦈', rarity: 'mythic', minSize: 5000, maxSize: 12000, basePrice: 2500000000, difficulty: 5, desc: '⚡[신화] 자아를 각성한 인공지능이 창조한 무결점 나노 기계 신수' },
+
+  // 17. 정령의 요정 숲 (fairy_forest) - 10마리
+  { id: 'dew_drop_minnow', region: 'fairy_forest', name: '이슬방울 맑은 피라미', emoji: '💧', rarity: 'common', minSize: 10, maxSize: 30, basePrice: 4000000, difficulty: 5, desc: '아침 이슬이 모여 만들어진 투명하고 맑은 피라미' },
+  { id: 'fairy_winged_shiner', region: 'fairy_forest', name: '요정 날개 깃털 쉬리', emoji: '🪽', rarity: 'common', minSize: 15, maxSize: 35, basePrice: 5000000, difficulty: 5, desc: '나비 날개 같은 가슴지느러미로 수면 위를 날아요' },
+  { id: 'moss_pebble_loach', region: 'fairy_forest', name: '비단이끼 비단 미꾸라지', emoji: '🌿', rarity: 'common', minSize: 20, maxSize: 45, basePrice: 6000000, difficulty: 5, desc: '등에 부드러운 초록 이끼가 자생하고 있어요' },
+  { id: 'rainbow_prism_trout', region: 'fairy_forest', name: '일곱빛깔 요정 송어', emoji: '🌈', rarity: 'rare', minSize: 60, maxSize: 150, basePrice: 30000000, difficulty: 5, desc: '무지개 폭포 밑에서 오색 보석 비늘을 뽐내요' },
+  { id: 'moonlight_spirit_carp', region: 'fairy_forest', name: '달빛 호수 정령 잉어', emoji: '🌙', rarity: 'rare', minSize: 80, maxSize: 200, basePrice: 38000000, difficulty: 5, desc: '보름달이 뜨면 은은한 달빛 안개를 피워올립니다' },
+  { id: 'sweet_nectar_sweetfish', region: 'fairy_forest', name: '요정의 꿀물 은어', emoji: '🍯', rarity: 'rare', minSize: 40, maxSize: 100, basePrice: 45000000, difficulty: 5, desc: '수박 향기 대신 달콤한 꽃꿀 향이 나는 은어' },
+  { id: 'aurora_borealis_salmon', region: 'fairy_forest', name: '천상 오로라 연어', emoji: '✨', rarity: 'epic', minSize: 100, maxSize: 250, basePrice: 180000000, difficulty: 5, desc: '극지방 밤하늘 오로라의 축복을 받은 성스러운 연어' },
+  { id: 'unicorn_sacred_koi', region: 'fairy_forest', name: '순백 유니콘 비단잉어', emoji: '🦄', rarity: 'epic', minSize: 120, maxSize: 300, basePrice: 250000000, difficulty: 5, desc: '이마에 순결한 나선 뿔이 돋아난 전설의 잉어' },
+  { id: 'yggdrasil_ancient_guardian', region: 'fairy_forest', name: '세계수의 고대 수호신어', emoji: '🌳', rarity: 'legendary', minSize: 3000, maxSize: 8000, basePrice: 1000000000, difficulty: 5, desc: '세계수의 뿌리 수맥을 백만 년 동안 지켜온 거대 신수' },
+  { id: 'fairy_queen_butterfly_goddess', region: 'fairy_forest', name: '요정여왕 티타니아 나비신어', emoji: '🦋', rarity: 'mythic', minSize: 4000, maxSize: 10000, basePrice: 5000000000, difficulty: 5, desc: '🌸[신화] 숲의 모든 생명을 잉태하고 다스리는 요정 여왕의 성스러운 화신' },
+
+  // 18. 무(無)의 공허 성역 (void_abyss) - 10마리
+  { id: 'null_point_fry', region: 'void_abyss', name: '영점 공허 송사리', emoji: '🕳️', rarity: 'common', minSize: 10, maxSize: 30, basePrice: 8000000, difficulty: 5, desc: '질량이 0에 수렴하는 반중력 입자 송사리' },
+  { id: 'dark_matter_minnow', region: 'void_abyss', name: '암흑물질 나선 피라미', emoji: '🌑', rarity: 'common', minSize: 15, maxSize: 40, basePrice: 10000000, difficulty: 5, desc: '빛을 전혀 반사하지 않아 윤곽만 어렴풋이 보여요' },
+  { id: 'shadow_abyss_shiner', region: 'void_abyss', name: '그림자 심연 쉬리', emoji: '👤', rarity: 'common', minSize: 20, maxSize: 50, basePrice: 12000000, difficulty: 5, desc: '물살 대신 어둠의 그림자 파동을 가르며 헤엄쳐요' },
+  { id: 'antimatter_squid', region: 'void_abyss', name: '반물질 붕괴 대왕오징어', emoji: '🦑', rarity: 'rare', minSize: 200, maxSize: 500, basePrice: 60000000, difficulty: 5, desc: '촉수가 닿는 모든 일반 물질을 감마선으로 변환해요' },
+  { id: 'singularity_gravity_ray', region: 'void_abyss', name: '특이점 중력 왜곡 가오리', emoji: '🪐', rarity: 'rare', minSize: 250, maxSize: 600, basePrice: 80000000, difficulty: 5, desc: '날개를 펼치면 주변의 공간이 휘어지며 빛이 굴절돼요' },
+  { id: 'void_lantern_angler', region: 'void_abyss', name: '절대암흑 전구아귀', emoji: '🐡', rarity: 'rare', minSize: 180, maxSize: 400, basePrice: 100000000, difficulty: 5, desc: '이마에 블랙홀을 켜두고 모든 에너지 빛을 빨아들여요' },
+  { id: 'blackhole_event_marlin', region: 'void_abyss', name: '사건의 지평선 관통 돛새치', emoji: '🗡️', rarity: 'epic', minSize: 400, maxSize: 900, basePrice: 350000000, difficulty: 5, desc: '블랙홀의 탈출 속도를 초과하여 시간마저 꿰뚫는 사냥꾼' },
+  { id: 'cosmic_abyss_behemoth', region: 'void_abyss', name: '성간 공허 베히모스', emoji: '🦣', rarity: 'epic', minSize: 2000, maxSize: 6000, basePrice: 500000000, difficulty: 5, desc: '별들이 죽어간 차가운 성간 구름을 먹고 사는 암흑 거수' },
+  { id: 'absolute_void_leviathan', region: 'void_abyss', name: '절대공허 무한 레비아탄', emoji: '🐉', rarity: 'legendary', minSize: 6000, maxSize: 15000, basePrice: 2000000000, difficulty: 5, desc: '우주가 소멸할 때 마지막까지 살아남을 공허의 지배룡' },
+  { id: 'ouroboros_eternity_god', region: 'void_abyss', name: '영원무궁 절대창조신 우로보로스 렉스', emoji: '♾️', rarity: 'mythic', minSize: 9999, maxSize: 99999, basePrice: 10000000000, difficulty: 5, desc: '👑[궁극 지존신] 무(無)에서 유(有)를 창조하고 영원을 순환시키는 전우주 최고존엄신' },
 ];
 
 export const FISHING_CONFIG = {
@@ -636,6 +675,23 @@ export const HYBRID_FISH = [
   { id: 'mut_supreme_ouroboros_god', name: '🌌 전지전능 창조신 우로보로스', emoji: '♾️', rarity: 'mythic', basePrice: 5000000, desc: '우주의 시작과 끝, 모든 순환을 지배하는 궁극의 무한신어' },
 ];
 
+// 🪸 수족관 테마 및 인테리어 유물 데코
+export const AQUARIUM_THEMES = [
+  { id: 'default', name: '청정 푸른 바다', bg: 'linear-gradient(180deg, #0284c7 0%, #0369a1 60%, #0f172a 100%)', desc: '맑고 시원한 기본 바다 풍경', price: 0 },
+  { id: 'abyss_neon', name: '심해 네온 유적', bg: 'linear-gradient(180deg, #1e1b4b 0%, #312e81 60%, #09090b 100%)', desc: '신비로운 보랏빛 심해와 네온 발광', price: 500000 },
+  { id: 'golden_palace', name: '황금빛 용궁 신전', bg: 'linear-gradient(180deg, #78350f 0%, #b45309 50%, #451a03 100%)', desc: '번쩍이는 순금 궁전의 품격', price: 2000000 },
+  { id: 'fairy_aurora', name: '천상 요정 오로라', bg: 'linear-gradient(180deg, #064e3b 0%, #047857 50%, #022c22 100%)', desc: '극지방 오로라와 숲의 정령 수맥', price: 10000000 },
+];
+
+export const AQUARIUM_DECORS = [
+  { id: 'decor_coral_reef', name: '오색 산호초 군락', emoji: '🪸', price: 100000, boostPct: 20, maxLimitBoost: 100000, desc: '관람료 수익 +20% & 보관 한도 +10만G' },
+  { id: 'decor_sunken_ship', name: '고대 해적 침몰선', emoji: '⚓', price: 300000, boostPct: 35, maxLimitBoost: 200000, desc: '관람료 수익 +35% & 보관 한도 +20만G' },
+  { id: 'decor_gold_chest', name: '스페인 황금 보물궤짝', emoji: '🪙', price: 800000, boostPct: 50, maxLimitBoost: 500000, desc: '관람료 수익 +50% & 보관 한도 +50만G' },
+  { id: 'decor_pearl_crown', name: '인어 여왕의 진주 왕관', emoji: '👑', price: 2000000, boostPct: 80, maxLimitBoost: 1000000, desc: '관람료 수익 +80% & 보관 한도 +100만G' },
+  { id: 'decor_atlantis_pillar', name: '아틀란티스 신전 기둥', emoji: '🏛️', price: 5000000, boostPct: 120, maxLimitBoost: 3000000, desc: '관람료 수익 +120% & 보관 한도 +300만G' },
+  { id: 'decor_alien_monolith', name: '외계 반중력 모놀리스', emoji: '🛸', price: 20000000, boostPct: 200, maxLimitBoost: 10000000, desc: '관람료 수익 +200% & 보관 한도 +1,000만G' },
+];
+
 // 🎰 4. 침몰선 인양 크레인 보물 품목
 export const SALVAGE_ITEMS = [
   { id: 'sal_rusty_anchor', name: '⚓ 녹슨 해적선 닻', price: 5000, desc: '백 년 전 침몰한 해적선에서 건져 올린 무거운 철제 닻' },
@@ -644,6 +700,49 @@ export const SALVAGE_ITEMS = [
   { id: 'sal_pearl_crown', name: '👑 심해 인어의 진주 왕관', price: 120000, desc: '영롱한 흑진주와 사파이어가 박힌 전설의 왕관' },
   { id: 'sal_alien_artifact', name: '🛸 추락한 외계 잠수정 코어', price: 300000, desc: '미지의 외계 항성에서 유입된 무한 에너지 구체' },
   { id: 'sal_atlantis_tablet', name: '📜 아틀란티스 석판 조각', price: 800000, desc: '잃어버린 고대 초고대 문명의 비밀이 새겨진 석판' },
+];
+
+// 🚢 4. 먼바다 원정 코스
+export const EXPEDITION_COURSES = [
+  {
+    id: 'exp_coastal',
+    name: '근해 암초 생태 탐사',
+    emoji: '🏝️',
+    durationSec: 180, // 3분 (테스트 및 빠른 진행용)
+    cost: 5000,
+    minGold: 15000,
+    maxGold: 30000,
+    desc: '가까운 산호 암초 지대를 탐사하여 골드와 희귀 물고기를 획득합니다.',
+  },
+  {
+    id: 'exp_trench',
+    name: '심해 해구 대탐험',
+    emoji: '🌊',
+    durationSec: 600, // 10분
+    cost: 50000,
+    minGold: 180000,
+    maxGold: 350000,
+    desc: '빛이 닿지 않는 심해 해구에서 영웅 물고기와 침몰선 유물을 탐색합니다.',
+  },
+  {
+    id: 'exp_cosmic',
+    name: '미지의 차원 외해 원정',
+    emoji: '🚀',
+    durationSec: 1800, // 30분
+    cost: 500000,
+    minGold: 2000000,
+    maxGold: 5000000,
+    desc: '차원의 경계를 넘어 전설·신화 물고기와 고대 초고대 문명의 보물을 회수합니다.',
+  },
+];
+
+// ⚔️ 5. 대어 토너먼트 리그 NPC 낚시꾼 명단
+export const TOURNAMENT_NPCS = [
+  { id: 'npc_kang', name: '호수의 강태공', emoji: '👴', baseSize: 150, growth: 0.8 },
+  { id: 'npc_wolf', name: '바다의 늑대 캡틴', emoji: '🐺', baseSize: 220, growth: 1.2 },
+  { id: 'npc_ace', name: '황금 루어 낚시왕', emoji: '🤠', baseSize: 280, growth: 1.5 },
+  { id: 'npc_shark_hunter', name: '심해 샤크 헌터', emoji: '🦈', baseSize: 340, growth: 1.8 },
+  { id: 'npc_legend', name: '전설의 어부 노인', emoji: '🧙‍♂️', baseSize: 420, growth: 2.2 },
 ];
 
 // 🧬 5. 돌연변이 & 보스 도감 마일스톤 달성 보상
@@ -661,10 +760,10 @@ export const BOSS_REWARDS = [
   { count: 5, title: '심해의 절대 지배자', gold: 10000000, desc: '전설 격퇴 축하금 1000만G + 영구 칭호' },
 ];
 
-// 미끼 확률 합 검증 및 물고기 150종 전수 검사
+// 미끼 확률 합 검증 및 물고기 180종 전수 검사
 function validateData() {
-  if (FISH.length !== 150) {
-    console.error(`[데이터 오류] FISH 개수는 150개여야 하지만 현재 ${FISH.length}개입니다.`);
+  if (FISH.length !== 180) {
+    console.error(`[데이터 오류] FISH 개수는 180개여야 하지만 현재 ${FISH.length}개입니다.`);
   }
 
   for (const [id, bait] of Object.entries(BAITS)) {

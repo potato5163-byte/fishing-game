@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -366,9 +366,18 @@ export function addFishToBag(item) {
   updateTopbar();
 }
 
+export function toggleFishLock(uid) {
+  const fish = state.bag.find((item) => item.uid === uid);
+  if (!fish) return false;
+  fish.isLocked = !fish.isLocked;
+  saveGame();
+  return fish.isLocked;
+}
+
 export function sellFish(uid) {
   const index = state.bag.findIndex((item) => item.uid === uid);
   if (index === -1) return 0;
+  if (state.bag[index].isLocked) return -1; // 잠금된 물고기는 판매 불가
 
   const [fish] = state.bag.splice(index, 1);
   let amount = fish.price || 0;
@@ -387,16 +396,17 @@ export function sellFish(uid) {
 }
 
 export function sellAllFish() {
-  const count = state.bag.length;
+  const sellableFish = state.bag.filter((item) => !item.isLocked);
+  const count = sellableFish.length;
   if (count === 0) return { count: 0, total: 0 };
 
   const hasMagnet = state.specialItems && state.specialItems.magnet_gold;
-  const total = state.bag.reduce((sum, item) => {
+  const total = sellableFish.reduce((sum, item) => {
     let price = item.price || 0;
     return sum + (hasMagnet ? Math.round(price * 1.3) : price);
   }, 0);
 
-  state.bag = [];
+  state.bag = state.bag.filter((item) => item.isLocked);
   state.gold += total;
   state.stats.totalEarned = (state.stats.totalEarned || 0) + total;
 
@@ -624,6 +634,22 @@ export function collectAquariumRevenue() {
   return totalGold;
 }
 
+export function getAquariumDecorBoost() {
+  const decors = state.aquariumDecors || [];
+  let boostPct = 0;
+  let maxLimit = 100000;
+
+  decors.forEach((id) => {
+    const d = AQUARIUM_DECORS.find((item) => item.id === id);
+    if (d) {
+      boostPct += d.boostPct || 0;
+      maxLimit += d.maxLimitBoost || 0;
+    }
+  });
+
+  return { boostMultiplier: 1 + boostPct / 100, maxLimit };
+}
+
 export function getAquariumPendingGold() {
   if (!state.aquarium || state.aquarium.length === 0) return 0;
   const now = Date.now();
@@ -644,7 +670,55 @@ export function getAquariumPendingGold() {
     goldPerSec += rate / 60;
   });
 
-  return Math.min(100000, Math.floor(goldPerSec * elapsedSec));
+  const { boostMultiplier, maxLimit } = getAquariumDecorBoost();
+  const total = Math.floor(goldPerSec * elapsedSec * boostMultiplier);
+  return Math.min(maxLimit, total);
+}
+
+export function buyAquariumDecor(decorId) {
+  const decor = AQUARIUM_DECORS.find((d) => d.id === decorId);
+  if (!decor) return { ok: false, error: '존재하지 않는 소품입니다.' };
+  if (!state.ownedAquariumDecors) state.ownedAquariumDecors = [];
+  if (state.ownedAquariumDecors.includes(decorId)) return { ok: false, error: '이미 보유 중인 소품입니다.' };
+  if (state.gold < decor.price) return { ok: false, error: '골드가 부족합니다.' };
+
+  state.gold -= decor.price;
+  state.ownedAquariumDecors.push(decorId);
+  if (!state.aquariumDecors) state.aquariumDecors = [];
+  state.aquariumDecors.push(decorId);
+  saveGame();
+  updateTopbar();
+  return { ok: true, decor };
+}
+
+export function toggleAquariumDecor(decorId) {
+  if (!state.ownedAquariumDecors || !state.ownedAquariumDecors.includes(decorId)) {
+    return { ok: false, error: '보유하지 않은 소품입니다.' };
+  }
+  if (!state.aquariumDecors) state.aquariumDecors = [];
+  const idx = state.aquariumDecors.indexOf(decorId);
+  if (idx !== -1) {
+    state.aquariumDecors.splice(idx, 1);
+  } else {
+    state.aquariumDecors.push(decorId);
+  }
+  saveGame();
+  return { ok: true, isPlaced: idx === -1 };
+}
+
+export function setAquariumTheme(themeId) {
+  const theme = AQUARIUM_THEMES.find((t) => t.id === themeId);
+  if (!theme) return { ok: false, error: '존재하지 않는 테마입니다.' };
+  if (!state.ownedAquariumThemes) state.ownedAquariumThemes = ['default'];
+  if (!state.ownedAquariumThemes.includes(themeId)) {
+    if (state.gold < theme.price) return { ok: false, error: '골드가 부족합니다.' };
+    state.gold -= theme.price;
+    state.ownedAquariumThemes.push(themeId);
+    updateTopbar();
+  }
+  state.aquariumTheme = themeId;
+  saveGame();
+  return { ok: true, theme };
 }
 
 // 피버 게이지 충전

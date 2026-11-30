@@ -38,6 +38,7 @@ import { showKingCelebrationModal, triggerLotteryClaim } from './collection.js';
 import { playSound } from './sound.js';
 import { getCurrentWeather, updateWeatherVisual, cycleWeather, WEATHERS } from './weather.js';
 import { getFishSvg } from './fish-icons.js';
+import { checkTournamentCatch } from './special-systems.js';
 
 export const FishingState = {
   IDLE: 'IDLE',
@@ -545,6 +546,7 @@ function handleReelFinish(result, fish) {
       caughtAt: new Date().toISOString(),
     };
     addFishToBag(bagItem);
+    checkTournamentCatch(bagItem);
 
     if (isDoubleCatch) {
       const extraItem = {
@@ -1060,6 +1062,24 @@ export function updateFishingScene() {
         break;
       case 'nebula':
         decoHtml = '<span class="deco-item deco-nebula">🪐 🛸 🌠</span>';
+        break;
+      case 'volcano':
+        decoHtml = '<span class="deco-item deco-volcano">🌋 🔥 🪨</span>';
+        break;
+      case 'timewarp':
+        decoHtml = '<span class="deco-item deco-timewarp">⌛ 🌀 ⏳</span>';
+        break;
+      case 'sky_ocean':
+        decoHtml = '<span class="deco-item deco-sky">🌈 ☁️ 🪽</span>';
+        break;
+      case 'cyberpunk':
+        decoHtml = '<span class="deco-item deco-cyber">🤖 🏙️ ⚡</span>';
+        break;
+      case 'fairy_forest':
+        decoHtml = '<span class="deco-item deco-fairy">🧚 🌸 🌿</span>';
+        break;
+      case 'void_abyss':
+        decoHtml = '<span class="deco-item deco-void">🕳️ 🌌 ♾️</span>';
         break;
     }
     decoContainer.innerHTML = decoHtml;

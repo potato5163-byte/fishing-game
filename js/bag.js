@@ -1,4 +1,4 @@
-import { state, sellFish, sellAllFish, addFishToAquarium, autoAddBestFishToAquarium } from './state.js';
+import { state, sellFish, sellAllFish, addFishToAquarium, autoAddBestFishToAquarium, toggleFishLock } from './state.js';
 import { FISH, RARITIES, MESSAGES, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES } from './data.js';
 import { formatGold, formatMessage, getFishMeta } from './utils.js';
 import { showToast, switchTab } from './ui.js';
@@ -83,8 +83,9 @@ export function renderBag() {
               .map((item) => {
                 const fishMeta = getFishMeta(item.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES);
                 const rarityMeta = RARITIES[fishMeta.rarity] || RARITIES.common;
+                const isLocked = !!item.isLocked;
                 return `
-                <div class="bag-item-row" data-uid="${item.uid}">
+                <div class="bag-item-row" data-uid="${item.uid}" style="${isLocked ? 'background: #f8fafc; border-left: 3.5px solid #f59e0b;' : ''}">
                   <div class="bag-item-emoji" style="display: flex; align-items: center; justify-content: center; font-size: 26px;">
                     ${fishMeta.emoji || getFishSvg(fishMeta.id, 40)}
                   </div>
@@ -92,14 +93,18 @@ export function renderBag() {
                     <div style="display: flex; align-items: center; gap: 6px;">
                       <span class="t-card-title">${fishMeta.name}</span>
                       ${item.isCrown ? '<span style="font-size: 13px;" title="황금 왕관 초대형 크기">👑</span>' : ''}
+                      ${isLocked ? '<span style="font-size: 12px;" title="잠김(판매 보호)">🔒</span>' : ''}
                       <span class="badge-rarity rarity-${fishMeta.rarity}">${rarityMeta.name}</span>
                     </div>
                     <div class="t-body-sm tabular-nums">${item.size ? item.size.toFixed(1) : '0.0'}cm ${item.isCrown ? '<strong style="color: #ca8a04;">(1.5배 보너스!)</strong>' : ''}</div>
                   </div>
                   <div class="bag-item-price tabular-nums t-card-title">${formatGold(item.price)}G</div>
-                  <div style="display: flex; gap: 4px;">
-                    <button class="btn-secondary btn-aquarium-one" data-uid="${item.uid}" title="수족관에 넣기" style="padding: 0 8px; font-size: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">🐠 수족관</button>
-                    <button class="btn-secondary btn-sell-one" data-uid="${item.uid}">팔기</button>
+                  <div style="display: flex; gap: 4px; align-items: center;">
+                    <button class="btn-secondary btn-lock-one" data-uid="${item.uid}" title="${isLocked ? '잠금 해제' : '잠금(판매 보호)'}" style="padding: 0 6px; font-size: 13px; height: 32px; background: ${isLocked ? '#fef3c7' : '#f1f5f9'}; border-color: ${isLocked ? '#f59e0b' : '#cbd5e1'};">
+                      ${isLocked ? '🔒' : '🔓'}
+                    </button>
+                    <button class="btn-secondary btn-aquarium-one" data-uid="${item.uid}" title="수족관에 넣기" style="padding: 0 8px; font-size: 12px; height: 32px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd;">🐠</button>
+                    <button class="btn-secondary btn-sell-one" data-uid="${item.uid}" style="height: 32px; padding: 0 10px; font-size: 12px; ${isLocked ? 'opacity: 0.4; cursor: not-allowed;' : ''}">팔기</button>
                   </div>
                 </div>
               `;
@@ -140,7 +145,17 @@ export function renderBag() {
   const btnSellAll = document.getElementById('btn-sell-all');
   if (btnSellAll && count > 0) {
     btnSellAll.addEventListener('click', () => {
-      showSellAllConfirmModal(count, totalValue);
+      const sellableFish = state.bag.filter((item) => !item.isLocked);
+      if (sellableFish.length === 0) {
+        showToast('판매 가능한 물고기가 없습니다. (모든 물고기가 🔒 잠금 상태)');
+        return;
+      }
+      const hasMagnet = state.specialItems && state.specialItems.magnet_gold;
+      const sellableTotal = sellableFish.reduce((sum, item) => {
+        let p = item.price || 0;
+        return sum + (hasMagnet ? Math.round(p * 1.3) : p);
+      }, 0);
+      showSellAllConfirmModal(sellableFish.length, sellableTotal);
     });
   }
 
@@ -163,6 +178,10 @@ export function renderBag() {
       const uid = btn.dataset.uid;
       const target = state.bag.find((item) => item.uid === uid);
       if (!target) return;
+      if (target.isLocked) {
+        showToast('🔒 잠긴 물고기는 팔 수 없습니다. 먼저 자물쇠를 풀어주세요.');
+        return;
+      }
 
       const fishMeta = getFishMeta(target.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES);
       const earned = sellFish(uid);
@@ -172,6 +191,18 @@ export function renderBag() {
           price: formatGold(earned),
         })
       );
+      renderBag();
+    });
+  });
+
+  const lockOneBtns = screen.querySelectorAll('.btn-lock-one');
+  lockOneBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = btn.dataset.uid;
+      const isLocked = toggleFishLock(uid);
+      const target = state.bag.find((item) => item.uid === uid);
+      const fishMeta = getFishMeta(target?.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES);
+      showToast(isLocked ? `🔒 [${fishMeta.name}]을(를) 잠금 처리했습니다.` : `🔓 [${fishMeta.name}] 잠금을 해제했습니다.`);
       renderBag();
     });
   });

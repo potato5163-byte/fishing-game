@@ -1,18 +1,25 @@
-import { state, collectAquariumRevenue, getAquariumPendingGold, releaseFishFromAquarium, sellFishFromAquarium, claimRegionReward, claimMutationReward, claimBossReward } from './state.js';
-import { FISH, REGIONS, RARITIES, MESSAGES, BAITS, HIDDEN_FISH, VORTEX_BOSSES, HYBRID_FISH, MUTATION_REWARDS, BOSS_REWARDS } from './data.js';
+import { state, collectAquariumRevenue, getAquariumPendingGold, releaseFishFromAquarium, sellFishFromAquarium, claimRegionReward, claimMutationReward, claimBossReward, buyAquariumDecor, toggleAquariumDecor, setAquariumTheme, getAquariumDecorBoost } from './state.js';
+import { FISH, REGIONS, RARITIES, MESSAGES, BAITS, HIDDEN_FISH, VORTEX_BOSSES, HYBRID_FISH, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS } from './data.js';
 import { formatGold, getFishMeta } from './utils.js';
 import { showToast } from './ui.js';
 import { getFishSvg } from './fish-icons.js';
+
+let collectionSearchQuery = '';
+let collectionFilterCategory = 'all'; // 'all', 'standard', 'hidden', 'mutation', 'boss'
 
 export function renderCollection() {
   const screen = document.getElementById('screen-collection');
   if (!screen) return;
 
   const collectedCount = Object.keys(state.collection || {}).length;
-  const percent = Math.round((collectedCount / 150) * 100);
+  const percent = Math.round((collectedCount / FISH.length) * 100);
   const crownTotal = state.stats && state.stats.crownCount ? state.stats.crownCount : 0;
   const pendingRevenue = getAquariumPendingGold();
   const aquariumList = state.aquarium || [];
+
+  const currentTheme = AQUARIUM_THEMES.find((t) => t.id === state.aquariumTheme) || AQUARIUM_THEMES[0];
+  const { boostMultiplier, maxLimit } = getAquariumDecorBoost();
+  const boostPercent = Math.round((boostMultiplier - 1) * 100);
 
   screen.innerHTML = `
     <div class="color-block block-lime">
@@ -20,7 +27,7 @@ export function renderCollection() {
       <div class="color-block-header">
         <div>
           <div class="t-headline">수족관 & 도감</div>
-          <div class="t-subhead">도감 ${collectedCount}/150 · 👑 황금 왕관 ${crownTotal}개</div>
+          <div class="t-subhead">도감 ${collectedCount}/${FISH.length} · 👑 황금 왕관 ${crownTotal}개</div>
         </div>
         <button id="btn-show-rates" class="btn-primary" style="height: 38px; font-size: 13px; padding: 0 var(--space-md); background: #000; color: #fff;">
           📊 물고기 확률표
@@ -33,21 +40,36 @@ export function renderCollection() {
 
     <!-- 나만의 수족관 라이브 뷰 -->
     <div class="aquarium-live-section">
-      <div class="aquarium-header">
+      <div class="aquarium-header" style="flex-wrap: wrap; gap: 8px;">
         <div>
           <div class="t-card-title">🐟 내 아쿠아리움 (${aquariumList.length}/20)</div>
-          <div class="t-body-sm" style="color: var(--color-subtext); font-size: 11px;">물고기 클릭 시 판매 또는 방생</div>
+          <div class="t-body-sm" style="color: var(--color-subtext); font-size: 11px;">
+            ${boostPercent > 0 ? `<strong style="color: #059669;">🎨 인테리어 부스트 +${boostPercent}% (최대 ${formatGold(maxLimit)}G)</strong>` : '물고기 클릭 시 판매 또는 방생'}
+          </div>
         </div>
-        <button id="btn-collect-revenue" class="btn-primary btn-aquarium-claim" ${pendingRevenue <= 0 ? 'disabled' : ''}>
-          🪙 관람료 수령 (${formatGold(pendingRevenue)}G)
-        </button>
+        <div style="display: flex; gap: 6px;">
+          <button id="btn-aquarium-decor" class="btn-secondary" style="height: 36px; padding: 0 10px; font-size: 12px; background: #fdf4ff; color: #a21caf; border-color: #f0abfc; font-weight: 700;">
+            🎨 인테리어
+          </button>
+          <button id="btn-collect-revenue" class="btn-primary btn-aquarium-claim" ${pendingRevenue <= 0 ? 'disabled' : ''} style="height: 36px;">
+            🪙 수령 (${formatGold(pendingRevenue)}G)
+          </button>
+        </div>
       </div>
-      <div class="aquarium-tank" id="aquarium-tank">
-        <!-- 수조 장식: 산호초 및 해초 -->
+      <div class="aquarium-tank" id="aquarium-tank" style="background: ${currentTheme.bg}; position: relative; overflow: hidden; min-height: 180px;">
+        <!-- 기본 수조 식물 데코 -->
         <div class="aquarium-seaweed seaweed-1">🌿</div>
         <div class="aquarium-seaweed seaweed-2">🪸</div>
         <div class="aquarium-seaweed seaweed-3">🌿</div>
         <div class="aquarium-bubbles-overlay"></div>
+
+        <!-- 수조 바닥 인테리어 배치 데코 레이어 -->
+        <div class="aquarium-decors-layer" style="position: absolute; bottom: 6px; left: 14px; right: 14px; display: flex; justify-content: space-around; pointer-events: none; z-index: 2;">
+          ${(state.aquariumDecors || []).map((dId) => {
+            const dec = AQUARIUM_DECORS.find((d) => d.id === dId);
+            return dec ? `<div style="font-size: 30px; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.4)); animation: bounce 2.5s infinite alternate;">${dec.emoji}</div>` : '';
+          }).join('')}
+        </div>
 
         ${
           aquariumList.length === 0
@@ -70,11 +92,31 @@ export function renderCollection() {
       </div>
     </div>
 
-    <div class="collection-body">
-      ${renderBossRaidSection()}
-      ${renderMutationSection()}
-      ${REGIONS.map((region) => renderRegionSection(region)).join('')}
-      ${renderHiddenFishSection()}
+    <!-- 🔍 실시간 도감 검색 & 카테고리 필터 바 -->
+    <div class="collection-filter-bar" style="margin: 14px 0 10px; background: #ffffff; padding: 12px; border-radius: var(--radius-lg); border: 1.5px solid var(--color-border); box-shadow: 0 2px 6px rgba(0,0,0,0.03);">
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <input type="text" id="collection-search-input" placeholder="🔍 물고기 검색 (이름, 등급, 설명...)" value="${collectionSearchQuery}" style="flex: 1; height: 38px; padding: 0 12px; border-radius: var(--radius-md); border: 1.5px solid #cbd5e1; font-size: 13px;">
+        ${collectionSearchQuery ? `<button id="btn-clear-collection-search" class="btn-secondary" style="height: 38px; padding: 0 12px; font-size: 12px;">✕ 초기화</button>` : ''}
+      </div>
+      <div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;">
+        <button class="btn-collection-filter ${collectionFilterCategory === 'all' ? 'is-active' : ''}" data-cat="all" style="flex-shrink: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: var(--radius-pill); border: 1.5px solid ${collectionFilterCategory === 'all' ? '#10b981' : '#e2e8f0'}; background: ${collectionFilterCategory === 'all' ? '#dcfce7' : '#f8fafc'}; color: ${collectionFilterCategory === 'all' ? '#15803d' : '#64748b'};">전체 도감</button>
+        <button class="btn-collection-filter ${collectionFilterCategory === 'standard' ? 'is-active' : ''}" data-cat="standard" style="flex-shrink: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: var(--radius-pill); border: 1.5px solid ${collectionFilterCategory === 'standard' ? '#10b981' : '#e2e8f0'}; background: ${collectionFilterCategory === 'standard' ? '#dcfce7' : '#f8fafc'}; color: ${collectionFilterCategory === 'standard' ? '#15803d' : '#64748b'};">🐟 일반어종 (${FISH.length})</button>
+        <button class="btn-collection-filter ${collectionFilterCategory === 'hidden' ? 'is-active' : ''}" data-cat="hidden" style="flex-shrink: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: var(--radius-pill); border: 1.5px solid ${collectionFilterCategory === 'hidden' ? '#a855f7' : '#e2e8f0'}; background: ${collectionFilterCategory === 'hidden' ? '#f3e8ff' : '#f8fafc'}; color: ${collectionFilterCategory === 'hidden' ? '#7e22ce' : '#64748b'};">✨ 히든 (15)</button>
+        <button class="btn-collection-filter ${collectionFilterCategory === 'mutation' ? 'is-active' : ''}" data-cat="mutation" style="flex-shrink: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: var(--radius-pill); border: 1.5px solid ${collectionFilterCategory === 'mutation' ? '#059669' : '#e2e8f0'}; background: ${collectionFilterCategory === 'mutation' ? '#d1fae5' : '#f8fafc'}; color: ${collectionFilterCategory === 'mutation' ? '#065f46' : '#64748b'};">🧬 돌연변이 (100)</button>
+        <button class="btn-collection-filter ${collectionFilterCategory === 'boss' ? 'is-active' : ''}" data-cat="boss" style="flex-shrink: 0; padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: var(--radius-pill); border: 1.5px solid ${collectionFilterCategory === 'boss' ? '#7c3aed' : '#e2e8f0'}; background: ${collectionFilterCategory === 'boss' ? '#ede9fe' : '#f8fafc'}; color: ${collectionFilterCategory === 'boss' ? '#4c1d95' : '#64748b'};">🌀 레이드보스 (5)</button>
+      </div>
+    </div>
+
+    <div class="collection-body" id="collection-body-content">
+      ${(collectionSearchQuery || collectionFilterCategory !== 'all')
+        ? renderFilteredCollection()
+        : `
+          ${renderBossRaidSection()}
+          ${renderMutationSection()}
+          ${REGIONS.map((region) => renderRegionSection(region)).join('')}
+          ${renderHiddenFishSection()}
+        `
+      }
     </div>
   `;
 
@@ -87,6 +129,14 @@ export function renderCollection() {
         showToast(`🪙 수족관 관람료 +${formatGold(earned)}G를 수령했습니다!`);
         renderCollection();
       }
+    });
+  }
+
+  // 🎨 수족관 인테리어 꾸미기 모달 버튼
+  const btnDecor = document.getElementById('btn-aquarium-decor');
+  if (btnDecor) {
+    btnDecor.addEventListener('click', () => {
+      showAquariumDecorModal();
     });
   }
 
@@ -148,20 +198,121 @@ export function renderCollection() {
   });
 
   // 미발견 카드 및 발견 카드 클릭 이벤트
-  const unknownCards = screen.querySelectorAll('.collection-card.is-unknown');
+  bindCardClickEvents(screen);
+
+  // 🔍 실시간 검색창 이벤트
+  const searchInput = document.getElementById('collection-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => {
+      collectionSearchQuery = e.target.value;
+      const bodyContent = document.getElementById('collection-body-content');
+      if (bodyContent) {
+        bodyContent.innerHTML = renderFilteredCollection();
+        bindCardClickEvents(screen);
+      }
+    });
+  }
+
+  const btnClearSearch = document.getElementById('btn-clear-collection-search');
+  if (btnClearSearch) {
+    btnClearSearch.addEventListener('click', () => {
+      collectionSearchQuery = '';
+      renderCollection();
+    });
+  }
+
+  // 🏷️ 카테고리 필터 버튼 이벤트
+  const catBtns = screen.querySelectorAll('.btn-collection-filter');
+  catBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      collectionFilterCategory = btn.dataset.cat;
+      renderCollection();
+    });
+  });
+}
+
+function bindCardClickEvents(container) {
+  const unknownCards = container.querySelectorAll('.collection-card.is-unknown');
   unknownCards.forEach((card) => {
     card.addEventListener('click', () => {
       showToast(MESSAGES.FISH_UNKNOWN);
     });
   });
 
-  const knownCards = screen.querySelectorAll('.collection-card.is-known');
+  const knownCards = container.querySelectorAll('.collection-card.is-known');
   knownCards.forEach((card) => {
     card.addEventListener('click', () => {
       const fishId = card.dataset.fishId;
-      showFishDetailModal(fishId);
+      if (fishId) {
+        showFishDetailModal(fishId);
+      }
     });
   });
+}
+
+function renderFilteredCollection() {
+  const query = (collectionSearchQuery || '').trim().toLowerCase();
+  let list = [];
+
+  if (collectionFilterCategory === 'all' || collectionFilterCategory === 'standard') {
+    FISH.forEach((f) => list.push({ ...f, type: 'standard' }));
+  }
+  if (collectionFilterCategory === 'all' || collectionFilterCategory === 'hidden') {
+    HIDDEN_FISH.forEach((f) => list.push({ ...f, type: 'hidden' }));
+  }
+  if (collectionFilterCategory === 'all' || collectionFilterCategory === 'mutation') {
+    HYBRID_FISH.forEach((f) => list.push({ ...f, type: 'mutation' }));
+  }
+  if (collectionFilterCategory === 'all' || collectionFilterCategory === 'boss') {
+    VORTEX_BOSSES.forEach((f) => list.push({ ...f, type: 'boss' }));
+  }
+
+  if (query) {
+    list = list.filter((item) => {
+      const nameMatch = (item.name || '').toLowerCase().includes(query);
+      const descMatch = (item.desc || '').toLowerCase().includes(query);
+      const rarityMatch = (item.rarity || '').toLowerCase().includes(query);
+      return nameMatch || descMatch || rarityMatch;
+    });
+  }
+
+  if (list.length === 0) {
+    return `
+      <div style="text-align: center; padding: 48px 16px; background: #ffffff; border-radius: var(--radius-lg); margin-top: 12px; border: 1.5px dashed #cbd5e1;">
+        <div style="font-size: 42px; margin-bottom: 8px;">🔍</div>
+        <div style="font-weight: 800; font-size: 15px; color: #475569;">일치하는 물고기를 찾을 수 없습니다.</div>
+        <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">다른 검색어나 카테고리를 선택해보세요.</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div style="margin-top: 12px;">
+      <div style="font-size: 13px; font-weight: 800; color: #047857; margin-bottom: 10px;">
+        검색 결과: 총 ${list.length}마리
+      </div>
+      <div class="collection-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 8px;">
+        ${list.map((item) => {
+          if (item.type === 'mutation') {
+            return renderMutationCard(item);
+          } else if (item.type === 'hidden') {
+            return renderHiddenFishCard(item);
+          } else if (item.type === 'boss') {
+            const isDefeated = state.defeatedBosses && state.defeatedBosses[item.id];
+            return `
+              <div class="collection-card ${isDefeated ? 'is-known' : 'is-unknown'}" data-fish-id="${item.id}" style="cursor: pointer; padding: 10px 6px; text-align: center; border-radius: var(--radius-md); background: ${isDefeated ? '#f5f3ff' : '#f1f5f9'}; border: 1.5px solid ${isDefeated ? '#c4b5fd' : '#cbd5e1'};">
+                <div style="font-size: 32px;">${isDefeated ? item.emoji : '❓'}</div>
+                <div style="font-size: 12px; font-weight: 800; color: ${isDefeated ? '#5b21b6' : '#94a3b8'}; margin-top: 4px;">${isDefeated ? item.name : '???'}</div>
+                <div style="font-size: 10px; color: #a855f7; font-weight: 700; margin-top: 2px;">🌀 레이드 보스</div>
+              </div>
+            `;
+          } else {
+            return renderFishCard(item);
+          }
+        }).join('')}
+      </div>
+    </div>
+  `;
 }
 
 function renderRegionSection(region) {
@@ -377,7 +528,7 @@ function renderMutationCard(mut) {
   const cardClass = `rarity-${mut.rarity}-card`;
 
   return `
-    <div class="collection-card is-known ${cardClass}" style="min-height: 145px;">
+    <div class="collection-card is-known ${cardClass}" data-fish-id="${mut.id}" style="min-height: 145px; cursor: pointer;">
       <span class="collection-card-count-badge tabular-nums" style="background: #059669; color: #fff;">${count}회 융합</span>
       <div class="collection-card-emoji-box" style="background: radial-gradient(circle, #ecfdf5 0%, #d1fae5 100%);">
         ${getFishSvg(mut.id, 50)}
@@ -808,4 +959,147 @@ export function triggerLotteryClaim(regionId) {
       renderCollection();
     });
   }
+}
+
+// 🎨 수족관 인테리어 & 유물 꾸미기 모달
+function showAquariumDecorModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const currentThemeId = state.aquariumTheme || 'default';
+  const ownedThemes = state.ownedAquariumThemes || ['default'];
+  const placedDecors = state.aquariumDecors || [];
+  const ownedDecors = state.ownedAquariumDecors || [];
+  const { boostMultiplier, maxLimit } = getAquariumDecorBoost();
+  const boostPercent = Math.round((boostMultiplier - 1) * 100);
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="decor-modal-scrim">
+      <div class="modal-content color-block block-pink" style="max-height: 85vh; overflow-y: auto; max-width: 420px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">AQUARIUM DECOR</div>
+          <button id="btn-close-decor-modal" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #831843;">🎨 수족관 인테리어 & 유물</div>
+        <div class="t-subhead">테마와 유물 장식품을 배치하여 관람료와 보관 한도를 대폭 높이세요!</div>
+
+        <!-- 부스트 현황 배너 -->
+        <div style="background: #ffffff; border-radius: var(--radius-md); padding: 12px; margin: 12px 0; border: 1.5px solid #fbcfe8; display: flex; justify-content: space-around; text-align: center;">
+          <div>
+            <div style="font-size: 11px; color: #9d174d; font-weight: 700;">총 관람료 부스트</div>
+            <div style="font-size: 18px; font-weight: 900; color: #db2777;" class="tabular-nums">+${boostPercent}%</div>
+          </div>
+          <div style="width: 1px; background: #fbcfe8;"></div>
+          <div>
+            <div style="font-size: 11px; color: #9d174d; font-weight: 700;">최대 보관 한도</div>
+            <div style="font-size: 18px; font-weight: 900; color: #059669;" class="tabular-nums">${formatGold(maxLimit)}G</div>
+          </div>
+        </div>
+
+        <!-- 수조 테마 선택 -->
+        <div style="font-size: 13px; font-weight: 800; color: #831843; margin-bottom: 8px;">🌌 수조 배경 테마</div>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px;">
+          ${AQUARIUM_THEMES.map((theme) => {
+            const isOwned = ownedThemes.includes(theme.id);
+            const isApplied = currentThemeId === theme.id;
+            return `
+              <div style="padding: 10px; border-radius: var(--radius-md); background: #ffffff; border: 2px solid ${isApplied ? '#db2777' : '#fbcfe8'}; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                  <div style="font-weight: 800; font-size: 13px; color: #1e293b;">${theme.name} ${isApplied ? '<span style="color: #db2777; font-size: 11px;">[적용 중]</span>' : ''}</div>
+                  <div style="font-size: 11px; color: #64748b; margin-top: 2px;">${theme.desc}</div>
+                </div>
+                <div>
+                  ${
+                    isApplied
+                      ? `<button class="btn-primary" style="height: 32px; font-size: 11px; padding: 0 10px; background: #db2777;" disabled>사용 중</button>`
+                      : isOwned
+                      ? `<button class="btn-secondary btn-apply-theme" data-theme-id="${theme.id}" style="height: 32px; font-size: 11px; padding: 0 10px; background: #fdf2f8; color: #db2777; border-color: #f472b6;">적용하기</button>`
+                      : `<button class="btn-primary btn-buy-theme" data-theme-id="${theme.id}" style="height: 32px; font-size: 11px; padding: 0 10px; background: #059669;">구매 (${formatGold(theme.price)}G)</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- 유물 및 장식품 목록 -->
+        <div style="font-size: 13px; font-weight: 800; color: #831843; margin-bottom: 8px;">🪸 전시 유물 & 인테리어 소품</div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          ${AQUARIUM_DECORS.map((dec) => {
+            const isOwned = ownedDecors.includes(dec.id);
+            const isPlaced = placedDecors.includes(dec.id);
+            return `
+              <div style="padding: 10px; border-radius: var(--radius-md); background: #ffffff; border: 2px solid ${isPlaced ? '#059669' : '#e2e8f0'}; display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div style="font-size: 28px;">${dec.emoji}</div>
+                  <div>
+                    <div style="font-weight: 800; font-size: 13px; color: #1e293b;">${dec.name}</div>
+                    <div style="font-size: 11px; color: #059669; font-weight: 700; margin-top: 2px;">${dec.desc}</div>
+                  </div>
+                </div>
+                <div>
+                  ${
+                    !isOwned
+                      ? `<button class="btn-primary btn-buy-decor" data-decor-id="${dec.id}" style="height: 32px; font-size: 11px; padding: 0 10px; background: #059669;">구매 (${formatGold(dec.price)}G)</button>`
+                      : isPlaced
+                      ? `<button class="btn-secondary btn-toggle-decor" data-decor-id="${dec.id}" style="height: 32px; font-size: 11px; padding: 0 10px; background: #dcfce7; color: #15803d; border-color: #86efac; font-weight: 800;">전시 중 ✕</button>`
+                      : `<button class="btn-secondary btn-toggle-decor" data-decor-id="${dec.id}" style="height: 32px; font-size: 11px; padding: 0 10px; background: #f1f5f9; color: #475569;">전시하기</button>`
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-decor-modal')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+    renderCollection();
+  });
+  document.getElementById('decor-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'decor-modal-scrim') {
+      modalRoot.innerHTML = '';
+      renderCollection();
+    }
+  });
+
+  // 테마 구매/적용
+  modalRoot.querySelectorAll('.btn-buy-theme, .btn-apply-theme').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const themeId = btn.dataset.themeId;
+      const res = setAquariumTheme(themeId);
+      if (!res.ok) {
+        showToast(res.error);
+      } else {
+        showToast(`🌌 수족관 테마가 [${res.theme.name}](으)로 변경되었습니다!`);
+        showAquariumDecorModal();
+      }
+    });
+  });
+
+  // 소품 구매/토글
+  modalRoot.querySelectorAll('.btn-buy-decor').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const decorId = btn.dataset.decorId;
+      const res = buyAquariumDecor(decorId);
+      if (!res.ok) {
+        showToast(res.error);
+      } else {
+        showToast(`🪸 [${res.decor.name}]을(를) 구매하여 수족관에 배치했습니다!`);
+        showAquariumDecorModal();
+      }
+    });
+  });
+
+  modalRoot.querySelectorAll('.btn-toggle-decor').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const decorId = btn.dataset.decorId;
+      const res = toggleAquariumDecor(decorId);
+      if (res.ok) {
+        showAquariumDecorModal();
+      }
+    });
+  });
 }

@@ -18,7 +18,7 @@ import { cycleWeather, updateWeatherVisual } from './weather.js';
 import { showRatesModal } from './collection.js';
 import { showRankingModal } from './ranking.js';
 import { showSlotMachineModal } from './minigame.js';
-import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal } from './special-systems.js';
+import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal, showExpeditionModal, showTournamentModal } from './special-systems.js';
 
 function initTabs() {
   const tabButtons = document.querySelectorAll('.tab-item');
@@ -284,6 +284,16 @@ function initSettings() {
   const btnSalvage = document.getElementById('btn-salvage');
   if (btnSalvage) {
     btnSalvage.addEventListener('click', showSalvageCraneModal);
+  }
+
+  const btnExpedition = document.getElementById('btn-expedition');
+  if (btnExpedition) {
+    btnExpedition.addEventListener('click', showExpeditionModal);
+  }
+
+  const btnTournament = document.getElementById('btn-tournament');
+  if (btnTournament) {
+    btnTournament.addEventListener('click', showTournamentModal);
   }
 
   const slotBtn = document.getElementById('btn-slot-machine');

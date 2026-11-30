@@ -6,12 +6,12 @@
  * 3. 🏗️ 침몰선 보물 인양 크레인 (Shipwreck Salvage Crane)
  */
 
-import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH, RARITIES } from './data.js';
+import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH, RARITIES, EXPEDITION_COURSES, TOURNAMENT_NPCS, BOATS } from './data.js';
 import { state, addGold, saveGame, addFishToBag } from './state.js';
-import { showToast, updateTopbar } from './ui.js';
+import { showToast, updateTopbar, switchTab } from './ui.js';
 import { startReelGame } from './reel.js';
 import { playSound } from './sound.js';
-import { getFishMeta } from './utils.js';
+import { getFishMeta, formatGold, randomRange, randomChoice } from './utils.js';
 
 // ========================================================
 // 1. 🌀 차원 소용돌이 포탈 보스 시스템
@@ -654,5 +654,517 @@ function showSalvageResultModal(item) {
     setTimeout(() => {
       document.getElementById('btn-start-salvage')?.click();
     }, 100);
+  });
+}
+
+// ========================================================
+// 4. 🚢 먼바다 원정 탐험대 시스템 (Expedition Fleet)
+// ========================================================
+
+export function showExpeditionModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const currentBoat = BOATS[state.equippedBoat] || BOATS.wood_raft;
+  const exp = state.expeditionData;
+  const now = Date.now();
+
+  let activeCourse = null;
+  let remainingSec = 0;
+  let isReadyToClaim = false;
+
+  if (exp && exp.isActive) {
+    activeCourse = EXPEDITION_COURSES.find((c) => c.id === exp.courseId) || EXPEDITION_COURSES[0];
+    const elapsed = Math.floor((now - exp.startedAt) / 1000);
+    remainingSec = Math.max(0, exp.durationSec - elapsed);
+    if (remainingSec <= 0) {
+      isReadyToClaim = true;
+    }
+  }
+
+  // 배에 따른 보너스 계산
+  const boatSpeedBonus = state.equippedBoat === 'speed' ? 20 : state.equippedBoat === 'yacht' ? 50 : state.equippedBoat === 'hover' ? 100 : state.equippedBoat === 'mothership' ? 150 : 0;
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="expedition-modal-scrim">
+      <div class="modal-content color-block block-mint" style="max-height: 85vh; overflow-y: auto; max-width: 420px; padding: 22px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">EXPEDITION FLEET</div>
+          <button id="btn-close-expedition" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #065f46;">🚢 먼바다 어선 원정 탐험대</div>
+        <div class="t-subhead">보유 어선에 선원을 태워 먼바다 외해로 출항시켜 황금과 진귀한 물고기를 수집합니다!</div>
+
+        <!-- 출항 어선 정보 카드 -->
+        <div style="background: #ffffff; border-radius: var(--radius-md); padding: 12px; margin: 14px 0 10px; border: 1.5px solid #a7f3d0; display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <div style="font-size: 28px;">${currentBoat.emoji}</div>
+            <div>
+              <div style="font-weight: 800; font-size: 13px; color: #065f46;">원정 어선: ${currentBoat.name}</div>
+              <div style="font-size: 11px; color: #059669; font-weight: 700;">어선 보너스: 보상 골드 +${boatSpeedBonus}%</div>
+            </div>
+          </div>
+        </div>
+
+        ${
+          exp && exp.isActive
+            ? `
+            <!-- 진행 중인 원정 배너 -->
+            <div style="background: #ffffff; border-radius: var(--radius-md); padding: 16px; margin: 12px 0; border: 2px solid ${isReadyToClaim ? '#10b981' : '#38bdf8'}; text-align: center;">
+              <div style="font-size: 36px; animation: bounce 1.5s infinite alternate;">${activeCourse.emoji}</div>
+              <div style="font-weight: 800; font-size: 15px; color: #1e293b; margin-top: 6px;">[${activeCourse.name}] 항해 중</div>
+              
+              <div style="margin: 12px 0;">
+                ${
+                  isReadyToClaim
+                    ? `<div style="font-size: 16px; font-weight: 900; color: #059669;">✨ 원정 복귀 완료! 보상이 준비되었습니다!</div>`
+                    : `
+                      <div style="font-size: 12px; color: #64748b;">복귀까지 남은 시간</div>
+                      <div id="expedition-timer-text" style="font-size: 26px; font-weight: 900; color: #0284c7; margin-top: 2px;" class="tabular-nums">
+                        ${formatTimeMinutes(remainingSec)}
+                      </div>
+                    `
+                }
+              </div>
+
+              ${
+                isReadyToClaim
+                  ? `<button id="btn-claim-expedition" class="btn-primary" style="width: 100%; height: 48px; background: #059669; font-weight: 800; font-size: 15px;">🎁 탐험 보상 수령하기</button>`
+                  : `
+                    <div style="display: flex; gap: 8px;">
+                      <button id="btn-rush-expedition" class="btn-primary" style="flex: 1; height: 42px; background: #0284c7; font-size: 13px; font-weight: 700;">⚡ 빠른 귀환 (10,000G)</button>
+                      <button id="btn-cancel-expedition" class="btn-secondary" style="flex: 1; height: 42px; font-size: 13px;">원정 철수</button>
+                    </div>
+                  `
+              }
+            </div>
+          `
+            : `
+            <!-- 원정 코스 선택 리스트 -->
+            <div style="font-size: 13px; font-weight: 800; color: #065f46; margin: 14px 0 8px;">📍 탐사 항로 선택:</div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              ${EXPEDITION_COURSES.map((course) => `
+                <div style="background: #ffffff; padding: 12px; border-radius: var(--radius-md); border: 1.5px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="font-weight: 800; font-size: 14px; color: #1e293b;">${course.emoji} ${course.name}</div>
+                    <div style="font-size: 12px; font-weight: 700; color: #0284c7;">소요: ${Math.round(course.durationSec / 60)}분</div>
+                  </div>
+                  <div style="font-size: 11px; color: #64748b; line-height: 1.4;">${course.desc}</div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
+                    <div style="font-size: 12px; color: #d97706; font-weight: 700;">예상: +${formatGold(course.minGold)} ~ ${formatGold(course.maxGold)}G</div>
+                    <button class="btn-primary btn-start-course" data-course-id="${course.id}" style="height: 34px; padding: 0 12px; font-size: 12px; background: #059669;">출항 (${formatGold(course.cost)}G)</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-expedition')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('expedition-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'expedition-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  // 출항 버튼 이벤트
+  modalRoot.querySelectorAll('.btn-start-course').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const courseId = btn.dataset.courseId;
+      startExpeditionCourse(courseId);
+    });
+  });
+
+  // 보상 수령 버튼
+  document.getElementById('btn-claim-expedition')?.addEventListener('click', () => {
+    claimExpeditionRewards();
+  });
+
+  // 빠른 귀환 버튼
+  document.getElementById('btn-rush-expedition')?.addEventListener('click', () => {
+    const rushCost = 10000;
+    if (state.gold < rushCost) {
+      showToast('빠른 귀환 연료비(10,000G)가 부족합니다.');
+      return;
+    }
+    state.gold -= rushCost;
+    if (state.expeditionData) {
+      state.expeditionData.startedAt = Date.now() - state.expeditionData.durationSec * 1000 - 1000;
+    }
+    saveGame();
+    updateTopbar();
+    showExpeditionModal();
+  });
+
+  // 취소 버튼
+  document.getElementById('btn-cancel-expedition')?.addEventListener('click', () => {
+    state.expeditionData = null;
+    saveGame();
+    showToast('원정을 취소하고 어선이 귀항했습니다.');
+    showExpeditionModal();
+  });
+}
+
+function startExpeditionCourse(courseId) {
+  const course = EXPEDITION_COURSES.find((c) => c.id === courseId);
+  if (!course) return;
+
+  if (state.gold < course.cost) {
+    showToast(`출항 준비금(${formatGold(course.cost)}G)이 부족합니다.`);
+    return;
+  }
+
+  state.gold -= course.cost;
+  state.expeditionData = {
+    courseId: course.id,
+    startedAt: Date.now(),
+    durationSec: course.durationSec,
+    isActive: true,
+  };
+
+  saveGame();
+  updateTopbar();
+  playSound('cast');
+  showToast(`🚢 [${course.name}] 어선이 힘차게 뱃고동을 울리며 출항했습니다!`);
+  showExpeditionModal();
+}
+
+function claimExpeditionRewards() {
+  const exp = state.expeditionData;
+  if (!exp) return;
+
+  const course = EXPEDITION_COURSES.find((c) => c.id === exp.courseId) || EXPEDITION_COURSES[0];
+  const boatBonusPct = state.equippedBoat === 'speed' ? 20 : state.equippedBoat === 'yacht' ? 50 : state.equippedBoat === 'hover' ? 100 : state.equippedBoat === 'mothership' ? 150 : 0;
+
+  const baseGold = randomRange(course.minGold, course.maxGold);
+  const rewardGold = Math.round(baseGold * (1 + boatBonusPct / 100));
+
+  addGold(rewardGold);
+
+  // 랜덤 물고기 1마리 획득 (원정 코스에 따라 희귀/영웅/전설)
+  const pool = course.id === 'exp_cosmic'
+    ? FISH.filter((f) => f.rarity === 'legendary' || f.rarity === 'mythic')
+    : course.id === 'exp_trench'
+    ? FISH.filter((f) => f.rarity === 'epic' || f.rarity === 'rare')
+    : FISH.filter((f) => f.rarity === 'rare' || f.rarity === 'common');
+
+  const pickedFish = pool.length > 0 ? randomChoice(pool) : FISH[0];
+  const bagItem = {
+    uid: 'exp_' + Date.now(),
+    fishId: pickedFish.id,
+    size: randomRange(pickedFish.minSize, pickedFish.maxSize),
+    price: pickedFish.basePrice,
+    isCrown: false,
+    caughtAt: new Date().toISOString(),
+  };
+
+  addFishToBag(bagItem);
+
+  state.expeditionData = null;
+  saveGame();
+  updateTopbar();
+  playSound('legendary');
+
+  showExpeditionRewardModal(course, rewardGold, pickedFish);
+}
+
+function showExpeditionRewardModal(course, rewardGold, fish) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="exp-reward-scrim">
+      <div class="modal-content color-block block-mint" style="max-height: 85vh; text-align: center; padding: 24px 16px;">
+        <div class="t-eyebrow">EXPEDITION SUCCESS</div>
+        <div class="t-headline" style="color: #065f46;">🚢 원정대 무사 귀환!</div>
+        <div class="t-subhead">[${course.name}]에서 만선으로 복귀했습니다!</div>
+
+        <div style="background: #ffffff; border-radius: var(--radius-lg); padding: 18px; margin: 16px 0; border: 2px solid #a7f3d0;">
+          <div style="font-size: 52px; animation: bounce 1s infinite alternate;">${fish.emoji}</div>
+          <div style="font-size: 18px; font-weight: 800; color: #1e293b; margin-top: 8px;">${fish.name}</div>
+          <div style="font-size: 12px; color: #059669; font-weight: 700; margin-top: 4px;">가방에 안전하게 보관되었습니다!</div>
+          <div style="font-size: 24px; font-weight: 900; color: #d97706; margin-top: 14px;" class="tabular-nums">
+            +${formatGold(rewardGold)}G 획득!
+          </div>
+        </div>
+
+        <button id="btn-close-exp-reward" class="btn-primary" style="width: 100%; height: 48px; background: #059669; font-weight: 800;">
+          보상 수령 완료
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-exp-reward')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('exp-reward-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'exp-reward-scrim') modalRoot.innerHTML = '';
+  });
+}
+
+function formatTimeMinutes(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+}
+
+// ========================================================
+// 5. ⚔️ 실시간 제한시간 대어 토너먼트 리그 (Fishing Tournament)
+// ========================================================
+
+export function showTournamentModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const t = state.tournamentData;
+  const now = Date.now();
+  let remainingSec = 0;
+  let isEnded = false;
+
+  if (t && t.isActive) {
+    const elapsed = Math.floor((now - t.startedAt) / 1000);
+    remainingSec = Math.max(0, t.durationSec - elapsed);
+    if (remainingSec <= 0) {
+      isEnded = true;
+    }
+  }
+
+  // 랭킹 리스트 정렬 (플레이어 + NPC)
+  let leaderboard = [];
+  if (t && t.isActive) {
+    const elapsed = Math.floor((now - t.startedAt) / 1000);
+    leaderboard.push({
+      name: '나 (플레이어)',
+      emoji: '🎣',
+      isPlayer: true,
+      record: t.playerRecord || 0,
+      fishName: t.playerFishName || '기록 없음',
+    });
+
+    (t.npcList || TOURNAMENT_NPCS).forEach((npc) => {
+      // 시간에 따라 NPC 기록 조금씩 성장
+      const extra = Math.min(npc.growth * 30, (elapsed / 6) * npc.growth);
+      const currentScore = Math.round((npc.baseSize + extra) * 10) / 10;
+      leaderboard.push({
+        name: npc.name,
+        emoji: npc.emoji,
+        isPlayer: false,
+        record: currentScore,
+        fishName: '대어 낚음',
+      });
+    });
+
+    leaderboard.sort((a, b) => b.record - a.record);
+  }
+
+  const playerRank = leaderboard.findIndex((item) => item.isPlayer) + 1;
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="tournament-modal-scrim">
+      <div class="modal-content color-block block-coral" style="max-height: 85vh; overflow-y: auto; max-width: 420px; padding: 22px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">TOURNAMENT LEAGUE</div>
+          <button id="btn-close-tournament" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #9a3412;">⚔️ 실시간 대어 토너먼트 리그</div>
+        <div class="t-subhead">제한 시간 3분 동안 최고의 대어를 낚아 명인들과 순위를 겨룹니다!</div>
+
+        ${
+          t && t.isActive
+            ? `
+            <!-- 진행 중 상태 -->
+            <div style="background: #ffffff; border-radius: var(--radius-md); padding: 14px; margin: 14px 0 10px; border: 2px solid ${isEnded ? '#ea580c' : '#fdba74'}; text-align: center;">
+              <div style="font-size: 12px; color: #78716c;">대회 종료까지 남은 시간</div>
+              <div style="font-size: 32px; font-weight: 900; color: #ea580c; margin-top: 2px;" class="tabular-nums">
+                ${isEnded ? '⏰ 대회 종료!' : formatTimeMinutes(remainingSec)}
+              </div>
+              <div style="font-size: 13px; font-weight: 800; color: #1e293b; margin-top: 6px;">
+                내 최고 기록: <span style="color: #0284c7; font-size: 16px;">${t.playerRecord ? t.playerRecord.toFixed(1) + 'cm (' + t.playerFishName + ')' : '아직 물고기를 낚지 못함'}</span>
+              </div>
+              <div style="font-size: 14px; font-weight: 800; color: #d97706; margin-top: 4px;">
+                현재 순위: <strong style="font-size: 18px;">${playerRank > 0 ? playerRank + '위' : '-'}</strong> / 6명
+              </div>
+            </div>
+
+            <!-- 실시간 순위표 리더보드 -->
+            <div style="font-size: 13px; font-weight: 800; color: #9a3412; margin: 10px 0 6px;">🏆 실시간 리더보드 (1~6위):</div>
+            <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+              ${leaderboard.map((item, idx) => `
+                <div style="padding: 8px 12px; border-radius: var(--radius-md); background: ${item.isPlayer ? '#fef3c7' : '#ffffff'}; border: 1.5px solid ${item.isPlayer ? '#f59e0b' : '#e2e8f0'}; display: flex; justify-content: space-between; align-items: center;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="font-weight: 900; font-size: 14px; width: 22px; color: ${idx === 0 ? '#d97706' : idx === 1 ? '#64748b' : idx === 2 ? '#b45309' : '#94a3b8'};">
+                      ${idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + '.'}
+                    </div>
+                    <div style="font-size: 18px;">${item.emoji}</div>
+                    <div style="font-weight: 800; font-size: 13px; color: ${item.isPlayer ? '#b45309' : '#1e293b'};">
+                      ${item.name}
+                    </div>
+                  </div>
+                  <div style="font-size: 14px; font-weight: 900; color: ${idx === 0 ? '#d97706' : '#0284c7'};" class="tabular-nums">
+                    ${item.record > 0 ? item.record.toFixed(1) + 'cm' : '-'}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            ${
+              isEnded
+                ? `<button id="btn-claim-tournament" class="btn-primary" style="width: 100%; height: 48px; background: #ea580c; font-weight: 800; font-size: 15px;">🏆 최종 순위 확정 & 상금 수령</button>`
+                : `<button id="btn-go-fish-tournament" class="btn-primary" style="width: 100%; height: 48px; background: #ea580c; font-weight: 800; font-size: 15px;">🎣 낚시터로 가서 대어 낚기!</button>`
+            }
+          `
+            : `
+            <!-- 대회 출전 안내 -->
+            <div style="background: #ffffff; border-radius: var(--radius-md); padding: 16px; margin: 14px 0; border: 2px solid #fdba74; text-align: center;">
+              <div style="font-size: 48px; animation: bounce 1s infinite alternate;">🏆</div>
+              <div style="font-size: 16px; font-weight: 900; color: #c2410c; margin-top: 8px;">제 1회 물결 낚시터 명인 챔피언십</div>
+              <div style="font-size: 12px; color: #78716c; margin-top: 4px;">제한 시간 3분 동안 낚은 가장 큰 물고기로 순위가 결정됩니다!</div>
+
+              <div style="background: #fff7ed; padding: 12px; border-radius: var(--radius-md); margin-top: 14px; border: 1px solid #ffedd5; text-align: left; font-size: 12px; line-height: 1.6;">
+                <div style="font-weight: 800; color: #9a3412; margin-bottom: 4px;">🏆 순위별 상금 안내:</div>
+                <div>🥇 1위 (챔피언): <strong style="color: #d97706;">500,000G</strong> + 👑 영예 칭호</div>
+                <div>🥈 2위: <strong style="color: #64748b;">200,000G</strong></div>
+                <div>🥉 3위: <strong style="color: #b45309;">100,000G</strong></div>
+                <div>4~6위 참가상: <strong>20,000G</strong></div>
+              </div>
+            </div>
+
+            <button id="btn-start-tournament" class="btn-primary" style="width: 100%; height: 50px; background: #ea580c; font-size: 16px; font-weight: 800;">
+              ⚔️ 토너먼트 리그 출전하기 (10,000G)
+            </button>
+          `
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-tournament')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('tournament-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'tournament-modal-scrim') modalRoot.innerHTML = '';
+  });
+
+  // 대회 시작 버튼
+  document.getElementById('btn-start-tournament')?.addEventListener('click', () => {
+    startTournament();
+  });
+
+  // 낚시터 가기
+  document.getElementById('btn-go-fish-tournament')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+    switchTab('fishing');
+  });
+
+  // 최종 상금 수령
+  document.getElementById('btn-claim-tournament')?.addEventListener('click', () => {
+    finishTournament(playerRank, leaderboard);
+  });
+}
+
+function startTournament() {
+  const entryFee = 10000;
+  if (state.gold < entryFee) {
+    showToast('토너먼트 참가비(10,000G)가 부족합니다.');
+    return;
+  }
+
+  state.gold -= entryFee;
+  state.tournamentData = {
+    isActive: true,
+    startedAt: Date.now(),
+    durationSec: 180, // 3분
+    playerRecord: 0,
+    playerFishName: '기록 없음',
+    npcList: TOURNAMENT_NPCS.map((npc) => ({
+      ...npc,
+      baseSize: npc.baseSize + Math.random() * 20 - 10,
+    })),
+  };
+
+  saveGame();
+  updateTopbar();
+  playSound('bite');
+  showToast('⚔️ 토너먼트 리그가 시작되었습니다! 3분 동안 대어를 낚으세요!');
+  showTournamentModal();
+}
+
+export function checkTournamentCatch(fishItem) {
+  if (!state.tournamentData || !state.tournamentData.isActive) return;
+
+  const now = Date.now();
+  const elapsed = Math.floor((now - state.tournamentData.startedAt) / 1000);
+  if (elapsed >= state.tournamentData.durationSec) {
+    return; // 대회 종료됨
+  }
+
+  const fishSize = fishItem.size || 0;
+  if (fishSize > (state.tournamentData.playerRecord || 0)) {
+    state.tournamentData.playerRecord = fishSize;
+    state.tournamentData.playerFishName = fishItem.name || '물고기';
+    saveGame();
+    playSound('legendary');
+    showToast(`⚔️ [토너먼트 신기록!] ${fishItem.name} (${fishSize.toFixed(1)}cm) 갱신!`);
+  }
+}
+
+function finishTournament(rank, leaderboard) {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  let prizeGold = 20000;
+  let trophyText = '참가상';
+  if (rank === 1) {
+    prizeGold = 500000;
+    trophyText = '🥇 1위 챔피언 트로피';
+  } else if (rank === 2) {
+    prizeGold = 200000;
+    trophyText = '🥈 2위 실버 트로피';
+  } else if (rank === 3) {
+    prizeGold = 100000;
+    trophyText = '🥉 3위 브론즈 트로피';
+  }
+
+  addGold(prizeGold);
+  state.tournamentData = null;
+  saveGame();
+  updateTopbar();
+  playSound('legendary');
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="tour-victory-scrim">
+      <div class="modal-content color-block block-coral" style="max-height: 85vh; text-align: center; padding: 26px 16px;">
+        <div class="t-eyebrow">TOURNAMENT COMPLETED</div>
+        <div class="t-headline" style="color: #9a3412; font-size: 24px;">
+          ${rank === 1 ? '👑 명인 토너먼트 제패!! 👑' : '⚔️ 토너먼트 완주!'}
+        </div>
+        <div class="t-subhead">총 6명의 명인들 중 최종 [${rank}위]를 달성했습니다!</div>
+
+        <div style="background: #ffffff; border-radius: var(--radius-lg); padding: 20px; margin: 18px 0; border: 2px solid #ea580c;">
+          <div style="font-size: 56px; animation: bounce 1s infinite alternate;">
+            ${rank === 1 ? '🏆' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🎖️'}
+          </div>
+          <div style="font-size: 20px; font-weight: 900; color: #c2410c; margin-top: 8px;">${trophyText}</div>
+          <div style="font-size: 26px; font-weight: 900; color: #ea580c; margin-top: 14px;" class="tabular-nums">
+            +${formatGold(prizeGold)}G 상금 수령!
+          </div>
+        </div>
+
+        <button id="btn-close-tour-victory" class="btn-primary" style="width: 100%; height: 48px; background: #ea580c; font-weight: 800;">
+          확인 및 상금 수령
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-tour-victory')?.addEventListener('click', () => {
+    modalRoot.innerHTML = '';
+  });
+  document.getElementById('tour-victory-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'tour-victory-scrim') modalRoot.innerHTML = '';
   });
 }

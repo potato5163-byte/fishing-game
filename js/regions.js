@@ -19,7 +19,7 @@ export function renderRegions() {
     <div class="color-block block-cream">
       <div class="t-eyebrow">MAP</div>
       <div class="t-headline">지역</div>
-      <div class="t-subhead">해금 ${unlockedCount}/4</div>
+      <div class="t-subhead">해금 ${unlockedCount}/${REGIONS.length}</div>
     </div>
 
     <div class="regions-list">
@@ -66,7 +66,7 @@ function renderRegionCard(region, idx) {
         <div class="t-headline" style="color: var(--color-inverse-ink); text-shadow: 0 1px 3px rgba(0,0,0,0.4);">${region.name}</div>
         <div class="t-body" style="color: var(--color-inverse-ink); text-shadow: 0 1px 3px rgba(0,0,0,0.4); opacity: 0.9;">${region.desc}</div>
         <div class="t-body-sm tabular-nums" style="color: var(--color-inverse-ink); text-shadow: 0 1px 3px rgba(0,0,0,0.4); margin-top: 4px;">
-          도감 ${collectedInRegion}/5
+          도감 ${collectedInRegion}/${regionFish.length}
         </div>
       </div>
       <div class="region-card-action">
