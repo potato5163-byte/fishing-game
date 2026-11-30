@@ -7,7 +7,7 @@
  * 3. 필수 UI 컴포넌트 이벤트 리스너 바인딩 안전성 검사
  */
 
-import { readdirSync, statSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 // 브라우저 런타임 환경 모의 (Mock)
@@ -91,6 +91,34 @@ async function verifyAll() {
     console.log('  ✅ main.js 초기화 완료 (오류 없음)');
   } catch (err) {
     console.error('  ❌ main.js 실행 중 런타임 오류 발생:', err);
+    failed = true;
+  }
+
+  // 3. data.js Export 상수 참조 정합성 검사
+  console.log('\n3. data.js Export 상수 참조 정합성 정적 검사...');
+  try {
+    const dataContent = readFileSync(join(jsDir, 'data.js'), 'utf8');
+    const exportedConsts = [...dataContent.matchAll(/export const ([A-Z0-9_]+)/g)].map(m => m[1]);
+    
+    for (const file of files) {
+      if (file === 'data.js' || file === 'utils.js') continue;
+      const content = readFileSync(join(jsDir, file), 'utf8');
+      for (const c of exportedConsts) {
+        const regex = new RegExp(`\\b${c}\\b`);
+        if (regex.test(content)) {
+          const importRegex = new RegExp(`import[\\s\\S]*?\\b${c}\\b[\\s\\S]*?from`);
+          if (!importRegex.test(content)) {
+            console.error(`  ❌ js/${file} 에서 '${c}' 상수를 사용하지만 import하지 않았습니다!`);
+            failed = true;
+          }
+        }
+      }
+    }
+    if (!failed) {
+      console.log('  ✅ 모든 모듈의 data.js 상수 import 무결성 확인 완료');
+    }
+  } catch (err) {
+    console.error('  ❌ 상수 검사 중 오류:', err.message);
     failed = true;
   }
 

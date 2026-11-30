@@ -6,7 +6,7 @@
  * 3. 🏗️ 침몰선 보물 인양 크레인 (Shipwreck Salvage Crane)
  */
 
-import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH } from './data.js';
+import { VORTEX_BOSSES, HYBRID_FISH, SALVAGE_ITEMS, FISH, HIDDEN_FISH, RARITIES } from './data.js';
 import { state, addGold, saveGame, addFishToBag } from './state.js';
 import { showToast, updateTopbar } from './ui.js';
 import { startReelGame } from './reel.js';
@@ -185,6 +185,11 @@ export function showBossVictoryModal(boss) {
 let selectedFusion1 = null;
 let selectedFusion2 = null;
 
+function getFusionCost(item1, item2) {
+  if (!item1 || !item2) return 500;
+  return Math.max(500, Math.round(((item1.price || 0) + (item2.price || 0)) * 0.3));
+}
+
 export function showBioFusionModal() {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
@@ -243,13 +248,14 @@ function renderFusionContent() {
         ${(() => {
           const item1 = selectedFusion1 !== null ? state.bag[selectedFusion1] : null;
           const item2 = selectedFusion2 !== null ? state.bag[selectedFusion2] : null;
-          const fusionCost = (item1 && item2) ? Math.max(500, Math.round((item1.price + item2.price) * 0.4)) : 5000;
+          const isReady = item1 && item2;
+          const fusionCost = isReady ? getFusionCost(item1, item2) : 0;
           return `
             <div style="text-align: center; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: #047857;">
-              필요 연구비: <span style="font-size: 16px; color: #d97706;" class="tabular-nums">${fusionCost.toLocaleString()}G</span>
+              필요 연구비: <span style="font-size: 16px; color: #d97706;" class="tabular-nums">${isReady ? fusionCost.toLocaleString() + 'G' : '물고기 2마리 선택 필요'}</span>
             </div>
-            <button id="btn-do-fusion" class="btn-primary" style="width: 100%; height: 48px; background: #059669; font-weight: 800;">
-              🧬 유전자 융합 실행 (${fusionCost.toLocaleString()}G)
+            <button id="btn-do-fusion" class="btn-primary" style="width: 100%; height: 48px; background: ${isReady ? '#059669' : '#94a3b8'}; font-weight: 800; cursor: ${isReady ? 'pointer' : 'not-allowed'};" ${isReady ? '' : 'disabled'}>
+              🧬 유전자 융합 실행 ${isReady ? `(${fusionCost.toLocaleString()}G)` : ''}
             </button>
           `;
         })()}
@@ -302,7 +308,7 @@ function doFusion() {
   const fishItem2 = state.bag[selectedFusion2];
   if (!fishItem1 || !fishItem2) return;
 
-  const cost = Math.max(300, Math.round((fishItem1.price + fishItem2.price) * 0.25));
+  const cost = getFusionCost(fishItem1, fishItem2);
   if (state.gold < cost) {
     showToast(`생체 융합 연구비(${cost.toLocaleString()}G)가 부족합니다.`);
     return;
@@ -371,6 +377,10 @@ function doFusion() {
   // 돌연변이 도감 등록
   if (!state.mutationCollection) state.mutationCollection = {};
   state.mutationCollection[hybrid.id] = (state.mutationCollection[hybrid.id] || 0) + 1;
+
+  // 선택 상태 초기화
+  selectedFusion1 = null;
+  selectedFusion2 = null;
 
   saveGame();
   updateTopbar();
