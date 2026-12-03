@@ -279,6 +279,9 @@ export function startReelGame(fish, equippedRodId, onFinish) {
   const panel = document.getElementById('reel-panel');
   if (panel) {
     panel.hidden = false;
+    panel.classList.remove('is-breakout');
+    const isCin = fish && (fish.rarity === 'legendary' || fish.rarity === 'mythic' || fish.isBoss);
+    panel.classList.toggle('is-cinematic', !!isCin);
   }
 
   const nameEl = document.getElementById('reel-target-name');
@@ -360,7 +363,7 @@ function gameLoop(currentTime) {
 
   // 승리 / 패배 검사
   if (progress >= 100) {
-    finishGame('success');
+    playCatchBreakout();
     return;
   }
   if (progress <= 0) {
@@ -640,11 +643,36 @@ function finishGame(result) {
   const panel = document.getElementById('reel-panel');
   if (panel) {
     panel.hidden = true;
+    panel.classList.remove('is-cinematic', 'is-breakout');
   }
 
   if (onFinishCallback) {
     onFinishCallback(result, currentFish);
   }
+}
+
+// 🎬 수면 돌파 포획 컷신 (0.42초 카메라 앞 점프 아크 & 빛 폭발)
+function playCatchBreakout() {
+  isReeling = false;
+  if (animFrameId) {
+    cancelAnimationFrame(animFrameId);
+    animFrameId = null;
+  }
+
+  const panel = document.getElementById('reel-panel');
+  const fish3D = document.getElementById('reel-fish-3d');
+  if (panel) panel.classList.add('is-breakout');
+  if (fish3D) {
+    fish3D.style.top = '26%';
+    fish3D.style.transform = 'translate(-50%, -50%) scale(2.05)';
+  }
+
+  triggerImpactFx(fishX / 100, 0.42, '#fde047');
+  updateAndRenderReelFx(0.016);
+
+  setTimeout(() => {
+    finishGame('success');
+  }, 420);
 }
 
 // ========================================================
@@ -770,6 +798,7 @@ function updateAndRenderReelFx(dt) {
   drawReelRegionBackdrop(ctx);
   drawPerspectiveWaterGrid(ctx);
   drawFishWaterReflection(ctx, fx, fy, scale);
+  if (!isFishJumping) drawSpineFishUnderWater(ctx, fx, fy + 8 * scale, scale);
   updateAndDrawWakeTrail(ctx, dt);
   updateAndDrawReelParticles(ctx, dt);
   updateAndDrawShockwaves(ctx, dt);
@@ -851,6 +880,27 @@ function drawFishWaterReflection(ctx, fx, fy, scale) {
   ctx.beginPath();
   ctx.ellipse(fx + shimmer, fy + 18 * scale, 22 * scale, 6 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+}
+
+// 🐟 관절 척추(Spine Kinematics) 기반 S자 수중 유영 실루엣
+function drawSpineFishUnderWater(ctx, fx, fy, scale) {
+  const dir = fishTargetX > fishX ? -1 : 1;
+  const freq = isRageMode ? 15 : 8;
+  const segCount = 6;
+  const radii = [9, 10, 8, 6, 4, 7];
+
+  ctx.save();
+  ctx.fillStyle = isRageMode ? 'rgba(220, 38, 38, 0.32)' : 'rgba(2, 132, 199, 0.38)';
+  for (let i = 0; i < segCount; i++) {
+    const wave = Math.sin(reelElapsed * freq - i * 0.75) * (2.5 + i * 1.4) * scale;
+    const sx = fx - dir * i * 7.5 * scale;
+    const sy = fy + wave * 0.45;
+    const r = radii[i] * scale;
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, r * 1.1, r * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 

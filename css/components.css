@@ -3134,3 +3134,38 @@
   0% { transform: scaleX(1) skewY(-2deg); }
   100% { transform: scaleX(0.95) skewY(2deg); }
 }
+
+/* WebGL GLSL 셰이더 캔버스 레이어 */
+.fishing-shader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 시네마틱 레터박스 & 수면 돌파 포획 컷신 */
+.reel-letterbox-top,
+.reel-letterbox-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  background: #020617;
+  z-index: 20;
+  pointer-events: none;
+  transition: height 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.reel-letterbox-top { top: 0; }
+.reel-letterbox-bottom { bottom: 0; }
+
+.reel-panel-3d.is-cinematic .reel-letterbox-top,
+.reel-panel-3d.is-cinematic .reel-letterbox-bottom {
+  height: 18px;
+}
+
+.reel-panel-3d.is-breakout .reel-fish-3d {
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), top 0.4s ease-out !important;
+  filter: drop-shadow(0 0 28px #fde047) brightness(1.3);
+}

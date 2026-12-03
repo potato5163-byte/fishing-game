@@ -35,6 +35,9 @@
             <!-- 원경 2.5D 실루엣 배경 레이어 -->
             <div id="fishing-scenery-backdrop" class="fishing-scenery-backdrop"></div>
 
+            <!-- WebGL GLSL 실시간 GPU 수면·굴절·윤슬 셰이더 레이어 -->
+            <canvas id="fishing-shader-canvas" class="fishing-shader-canvas"></canvas>
+
             <!-- 실시간 60fps Canvas 2D 환경·수면·생태계·날씨·파티클 렌더링 레이어 -->
             <canvas id="fishing-env-canvas" class="fishing-env-canvas"></canvas>
 
@@ -167,6 +170,9 @@
 
             <!-- 3D 1인칭 수면 낚시 파이팅 뷰 (신규 그래픽 릴 배틀) -->
             <div id="reel-panel" class="reel-panel-3d" hidden>
+              <!-- 시네마틱 보스/전설/신화 레터박스 -->
+              <div class="reel-letterbox-top"></div>
+              <div class="reel-letterbox-bottom"></div>
               <!-- 3D 수면 원근 캔버스 / 배경 레이어 -->
               <div class="reel-ocean-view" id="reel-ocean-view">
                 <!-- 원경 지평선 & 하늘 -->

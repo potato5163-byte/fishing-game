@@ -168,6 +168,7 @@ export function initEnvironmentCanvas() {
 
   initEntities();
   syncCanvasSize();
+  initWebGLWaterShader();
 
   if (envAnimId) cancelAnimationFrame(envAnimId);
   lastFrameTime = performance.now();
@@ -182,7 +183,8 @@ function stepEnvironment(now) {
   if (state.activeTab === 'fishing' && envCtx) {
     syncCanvasSize();
     updateEntities(dt);
-    renderEnvironment();
+    renderWebGLWater();
+    renderEnvironment(dt);
   }
 
   envAnimId = requestAnimationFrame(stepEnvironment);
@@ -258,10 +260,11 @@ function updateRipplesAndSplash(dt) {
   }
 }
 
-function renderEnvironment() {
+function renderEnvironment(dt = 0.016) {
   const ctx = envCtx;
   ctx.clearRect(0, 0, envWidth, envHeight);
   drawSkyCelestials(ctx);
+  drawParallaxTerrain(ctx);
   drawPatrolDrone(ctx);
   drawGodRays(ctx);
   drawWaterReflections(ctx);
@@ -270,6 +273,7 @@ function renderEnvironment() {
   drawRipples(ctx);
   drawWeatherParticles(ctx);
   drawSplashDrops(ctx);
+  updateAndDrawLightning(ctx, dt);
 }
 
 function drawPatrolDrone(ctx) {
@@ -542,4 +546,193 @@ function drawSplashDrops(ctx) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+// ========================================================
+// ⛰️ 5단 패럴랙스 중경 지형 & 폭풍우 번개 동적 조명
+// ========================================================
+let lightningAlpha = 0;
+let lightningBolt = null;
+
+function drawParallaxTerrain(ctx) {
+  const waterY = envHeight * WATERLINE_RATIO;
+  const shift = Math.sin(elapsedSec * 0.25) * 6;
+  const region = state.currentRegion || 'lake';
+
+  ctx.save();
+  // 원경 산맥/지형 레이어
+  ctx.fillStyle = SPACE_REGIONS.has(region) ? 'rgba(30, 27, 75, 0.32)' : 'rgba(15, 23, 42, 0.16)';
+  ctx.beginPath();
+  ctx.moveTo(0, waterY);
+  for (let x = 0; x <= envWidth; x += 24) {
+    const h = 16 + Math.sin(x * 0.018 + 1.2) * 10 + Math.cos(x * 0.04) * 5;
+    ctx.lineTo(x, waterY - h);
+  }
+  ctx.lineTo(envWidth, waterY);
+  ctx.closePath();
+  ctx.fill();
+
+  // 중경 등대 / 섬 실루엣 (우측 원경)
+  const lx = envWidth * 0.86 + shift * 0.5;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(lx, waterY, 26, 7, 0, Math.PI, 0);
+  ctx.fill();
+  if (!SPACE_REGIONS.has(region)) {
+    ctx.fillRect(lx - 3, waterY - 22, 6, 17);
+    const beamAlpha = 0.12 + 0.12 * Math.abs(Math.sin(elapsedSec * 1.4));
+    ctx.fillStyle = `rgba(254, 240, 138, ${beamAlpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(lx, waterY - 21);
+    ctx.lineTo(lx - 55, waterY - 34);
+    ctx.lineTo(lx - 55, waterY - 12);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function updateAndDrawLightning(ctx, dt) {
+  if (currentWeather !== WeatherType.RAINY) {
+    lightningAlpha = 0;
+    return;
+  }
+  if (lightningAlpha <= 0 && Math.random() < 0.004) {
+    lightningAlpha = 0.75;
+    const startX = envWidth * (0.2 + Math.random() * 0.6);
+    lightningBolt = [{ x: startX, y: 0 }];
+    let cx = startX;
+    let cy = 0;
+    for (let i = 0; i < 5; i++) {
+      cx += (Math.random() - 0.5) * 28;
+      cy += (envHeight * WATERLINE_RATIO) / 5;
+      lightningBolt.push({ x: cx, y: cy });
+    }
+  }
+  if (lightningAlpha > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(224, 242, 254, ${(lightningAlpha * 0.35).toFixed(2)})`;
+    ctx.fillRect(0, 0, envWidth, envHeight);
+    if (lightningBolt && lightningAlpha > 0.25) {
+      ctx.strokeStyle = `rgba(255, 255, 255, ${lightningAlpha.toFixed(2)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      lightningBolt.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+      ctx.stroke();
+    }
+    ctx.restore();
+    lightningAlpha = Math.max(0, lightningAlpha - dt * 2.8);
+  }
+}
+
+// ========================================================
+// 🌐 WebGL GLSL 실시간 GPU 수면·굴절·윤슬 셰이더 엔진
+// ========================================================
+let gl = null;
+let glCanvas = null;
+let glProgram = null;
+let glUniforms = {};
+
+const VS_SRC = `
+  attribute vec2 a_pos;
+  void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }
+`;
+
+const FS_SRC = `
+  precision mediump float;
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform float u_waterline;
+  uniform float u_fever;
+  uniform float u_storm;
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / u_res;
+    float yTop = 1.0 - uv.y;
+    if (yTop < u_waterline) {
+      gl_FragColor = vec4(0.0);
+      return;
+    }
+
+    float depth = (yTop - u_waterline) / (1.0 - u_waterline);
+    float freq = mix(18.0, 32.0, u_storm);
+    float spd = mix(1.6, 3.4, u_storm);
+
+    // 다중 파동 간섭을 이용한 수면 굴절 & 윤슬(Caustics)
+    float w1 = sin(uv.x * freq + u_time * spd + depth * 12.0);
+    float w2 = cos(uv.x * (freq * 1.6) - u_time * (spd * 1.3) + depth * 18.0);
+    float w3 = sin((uv.x + depth * 0.5) * 28.0 + u_time * 2.1);
+    float caustic = smoothstep(0.55, 0.98, (w1 + w2 + w3) / 3.0 * 0.5 + 0.5);
+
+    // 수평선 림라이트 반짝임
+    float rim = exp(-depth * 24.0) * 0.45;
+    vec3 glintCol = u_fever > 0.5 ? vec3(1.0, 0.88, 0.35) : vec3(0.72, 0.94, 1.0);
+    vec3 baseTint = mix(vec3(0.12, 0.55, 0.85), vec3(0.04, 0.12, 0.28), depth);
+
+    float alpha = (0.14 + depth * 0.26) + caustic * (0.24 * (1.0 - depth * 0.55)) + rim;
+    vec3 finalCol = mix(baseTint, glintCol, clamp(caustic * 0.75 + rim, 0.0, 1.0));
+    gl_FragColor = vec4(finalCol, clamp(alpha, 0.0, 0.65));
+  }
+`;
+
+function initWebGLWaterShader() {
+  glCanvas = document.getElementById('fishing-shader-canvas');
+  if (!glCanvas || typeof glCanvas.getContext !== 'function') return;
+
+  gl = glCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+  if (!gl) return;
+
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+    return s;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VS_SRC);
+  const fs = compile(gl.FRAGMENT_SHADER, FS_SRC);
+  if (!vs || !fs) { gl = null; return; }
+
+  glProgram = gl.createProgram();
+  gl.attachShader(glProgram, vs);
+  gl.attachShader(glProgram, fs);
+  gl.linkProgram(glProgram);
+  if (!gl.getProgramParameter(glProgram, gl.LINK_STATUS)) { gl = null; return; }
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(glProgram, 'a_pos');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  glUniforms = {
+    res: gl.getUniformLocation(glProgram, 'u_res'),
+    time: gl.getUniformLocation(glProgram, 'u_time'),
+    waterline: gl.getUniformLocation(glProgram, 'u_waterline'),
+    fever: gl.getUniformLocation(glProgram, 'u_fever'),
+    storm: gl.getUniformLocation(glProgram, 'u_storm'),
+  };
+}
+
+function renderWebGLWater() {
+  if (!gl || !glCanvas || !glProgram) return;
+  const w = Math.max(1, Math.round(envWidth));
+  const h = Math.max(1, Math.round(envHeight));
+  if (glCanvas.width !== w || glCanvas.height !== h) {
+    glCanvas.width = w;
+    glCanvas.height = h;
+  }
+
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(glProgram);
+  gl.uniform2f(glUniforms.res, w, h);
+  gl.uniform1f(glUniforms.time, elapsedSec);
+  gl.uniform1f(glUniforms.waterline, WATERLINE_RATIO);
+  gl.uniform1f(glUniforms.fever, state.isFeverActive ? 1.0 : 0.0);
+  gl.uniform1f(glUniforms.storm, currentWeather === WeatherType.RAINY ? 1.0 : 0.0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
