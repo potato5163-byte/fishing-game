@@ -3145,6 +3145,20 @@
   z-index: 2;
 }
 
+.reel-shader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.reel-ocean-view {
+  transition: transform 0.12s ease-out;
+  transform-origin: center center;
+}
+
 /* 시네마틱 레터박스 & 수면 돌파 포획 컷신 */
 .reel-letterbox-top,
 .reel-letterbox-bottom {

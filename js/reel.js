@@ -3,6 +3,7 @@ import { clamp } from './utils.js';
 import { playSound } from './sound.js';
 import { state, getRodEnhanceLevel, getRodRuneBonuses } from './state.js';
 import { getFishSvg } from './fish-icons.js';
+import { getCurrentWeather } from './weather.js';
 
 let isReeling = false;
 let currentFish = null;
@@ -55,6 +56,8 @@ let speedLineTimer = 0;
 const reelParticles = [];
 const reelShockwaves = [];
 const wakeTrail = [];
+const lensDroplets = [];
+const reelWeatherParticles = [];
 
 // QTE 특수 커맨드 상태 변수
 let qteActive = false;
@@ -538,6 +541,12 @@ function updateReelDOM() {
   const isLockedOn = Math.abs(fishX - aimX) <= (rodWidth / 2);
   const { depthT, yNorm, scale } = getFishDepthMetrics();
   const camPanX = (aimX - 50) * -0.3;
+  const oceanView = document.getElementById('reel-ocean-view');
+
+  if (oceanView) {
+    const tiltDeg = ((fishX - 50) * 0.035 + (aimX - 50) * 0.02);
+    oceanView.style.transform = `rotate(${tiltDeg.toFixed(2)}deg) scale(1.035)`;
+  }
 
   if (horizonGlow) {
     horizonGlow.style.transform = `translateX(${camPanX.toFixed(1)}px)`;
@@ -634,6 +643,11 @@ function finishGame(result) {
   reelParticles.length = 0;
   reelShockwaves.length = 0;
   wakeTrail.length = 0;
+  lensDroplets.length = 0;
+  reelWeatherParticles.length = 0;
+
+  const oceanView = document.getElementById('reel-ocean-view');
+  if (oceanView) oceanView.style.transform = '';
 
   if (animFrameId) {
     cancelAnimationFrame(animFrameId);
@@ -683,6 +697,11 @@ function initReelFxCanvas() {
   reelParticles.length = 0;
   reelShockwaves.length = 0;
   wakeTrail.length = 0;
+  lensDroplets.length = 0;
+  reelWeatherParticles.length = 0;
+
+  const oceanView = document.getElementById('reel-ocean-view');
+  if (oceanView) oceanView.style.transform = '';
   hitstopTimer = 0;
   speedLineTimer = 0;
   reelElapsed = 0;
@@ -697,6 +716,8 @@ function initReelFxCanvas() {
   reelFxCanvas = canvas;
   reelFxCtx = canvas.getContext('2d');
   syncReelFxCanvasSize();
+  initReelWebGL();
+  initReelWeatherParticles();
 }
 
 function syncReelFxCanvasSize() {
@@ -721,6 +742,7 @@ function syncReelFxCanvasSize() {
 function triggerImpactFx(xNorm, yNorm, color = '#38bdf8') {
   hitstopTimer = 0.055;
   speedLineTimer = 0.35;
+  spawnLensDroplets(6);
   reelShockwaves.push({
     x: xNorm * reelFxW,
     y: yNorm * reelFxH,
@@ -776,10 +798,22 @@ function updateAndRenderReelFx(dt) {
   const fx = (fishX / 100) * reelFxW;
   const fy = yNorm * reelFxH;
 
-  // 물고기 V자 물살 궤적 & 물보라 생성
+  // 낚싯줄 수면 스프레이 & 물고기 V자 물살 궤적
   if (!isFishJumping) {
     if (Math.random() < 0.65) {
       wakeTrail.push({ x: fx, y: fy, size: 12 * scale, life: 0, maxLife: 0.65 });
+    }
+    if (isHoldingReel && Math.random() < 0.5) {
+      reelParticles.push({
+        x: fx + (aimX - fishX) * 0.4,
+        y: fy - 4,
+        vx: (Math.random() - 0.5) * 40,
+        vy: -35 - Math.random() * 45,
+        r: 1.4 + Math.random() * 1.6,
+        life: 0,
+        maxLife: 0.32,
+        color: '#ffffff',
+      });
     }
     if (Math.random() < (isRageMode ? 0.78 : 0.45)) {
       reelParticles.push({
@@ -795,6 +829,7 @@ function updateAndRenderReelFx(dt) {
     }
   }
 
+  renderReelWebGL();
   drawReelRegionBackdrop(ctx);
   drawPerspectiveWaterGrid(ctx);
   drawFishWaterReflection(ctx, fx, fy, scale);
@@ -803,6 +838,8 @@ function updateAndRenderReelFx(dt) {
   updateAndDrawReelParticles(ctx, dt);
   updateAndDrawShockwaves(ctx, dt);
   if (isRageMode) drawRageLightning(ctx, fx, isFishJumping ? fy - reelFxH * 0.16 : fy);
+  updateAndDrawReelWeather(ctx, dt);
+  updateAndDrawLensDroplets(ctx, dt);
   if (speedLineTimer > 0) {
     speedLineTimer = Math.max(0, speedLineTimer - dt);
     drawSpeedLines(ctx, speedLineTimer / 0.35);
@@ -832,11 +869,13 @@ function drawReelRegionBackdrop(ctx) {
   ctx.closePath();
   ctx.fill();
 
-  const waterGrad = ctx.createLinearGradient(0, horizonY, 0, reelFxH);
-  waterGrad.addColorStop(0, pal.water1);
-  waterGrad.addColorStop(1, pal.water2);
-  ctx.fillStyle = waterGrad;
-  ctx.fillRect(0, horizonY, reelFxW, reelFxH - horizonY);
+  if (!reelGl) {
+    const waterGrad = ctx.createLinearGradient(0, horizonY, 0, reelFxH);
+    waterGrad.addColorStop(0, pal.water1);
+    waterGrad.addColorStop(1, pal.water2);
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(0, horizonY, reelFxW, reelFxH - horizonY);
+  }
 }
 
 function drawPerspectiveWaterGrid(ctx) {
@@ -999,4 +1038,233 @@ function drawSpeedLines(ctx, ratio) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// ========================================================
+// 💧 카메라 렌즈 물방울 & 릴 화면 날씨·지역 파티클
+// ========================================================
+function spawnLensDroplets(count = 5) {
+  for (let i = 0; i < count; i++) {
+    lensDroplets.push({
+      x: 0.1 + Math.random() * 0.8,
+      y: 0.15 + Math.random() * 0.65,
+      r: 4 + Math.random() * 6,
+      vy: 0.04 + Math.random() * 0.06,
+      life: 0,
+      maxLife: 1.6 + Math.random() * 0.9,
+    });
+  }
+  if (lensDroplets.length > 18) lensDroplets.splice(0, lensDroplets.length - 18);
+}
+
+function updateAndDrawLensDroplets(ctx, dt) {
+  for (let i = lensDroplets.length - 1; i >= 0; i--) {
+    const d = lensDroplets[i];
+    d.life += dt;
+    d.y += d.vy * dt;
+    if (d.life >= d.maxLife || d.y > 1.05) {
+      lensDroplets.splice(i, 1);
+      continue;
+    }
+    const px = d.x * reelFxW;
+    const py = d.y * reelFxH;
+    const alpha = Math.min(1, (1 - d.life / d.maxLife) * 1.4);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(224, 242, 254, 0.24)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(px, py, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(px - d.r * 0.3, py - d.r * 0.3, d.r * 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function initReelWeatherParticles() {
+  reelWeatherParticles.length = 0;
+  for (let i = 0; i < 24; i++) {
+    reelWeatherParticles.push({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.06,
+      vy: 0.2 + Math.random() * 0.4,
+      size: 1.5 + Math.random() * 2.2,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+function updateAndDrawReelWeather(ctx, dt) {
+  const weather = getCurrentWeather();
+  const region = state.currentRegion || 'lake';
+  const isRain = weather === 'rainy';
+  const isSnow = region === 'glacier';
+  const isEmber = region === 'volcano' || state.isFeverActive;
+  const isGlow = region === 'fairy_forest' || region === 'cyberpunk' || weather === 'night';
+  if (!isRain && !isSnow && !isEmber && !isGlow) return;
+
+  ctx.save();
+  for (const p of reelWeatherParticles) {
+    p.phase += dt * 3;
+    if (isRain) {
+      p.x -= dt * 0.22;
+      p.y += dt * 1.4;
+    } else if (isEmber) {
+      p.x += Math.sin(p.phase) * 0.04 * dt;
+      p.y -= dt * 0.35;
+    } else {
+      p.x += (p.vx + Math.sin(p.phase) * 0.03) * dt;
+      p.y += p.vy * 0.4 * dt;
+    }
+    if (p.y > 1.05) p.y = -0.04;
+    if (p.y < -0.06) p.y = 1.02;
+    if (p.x < -0.05) p.x = 1.04;
+    if (p.x > 1.05) p.x = -0.04;
+
+    const px = p.x * reelFxW;
+    const py = p.y * reelFxH;
+    if (isRain) {
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - 4, py + 14);
+      ctx.stroke();
+    } else if (isSnow) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isEmber) {
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.8)';
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isGlow) {
+      ctx.fillStyle = region === 'cyberpunk' ? 'rgba(34, 211, 238, 0.75)' : 'rgba(190, 242, 100, 0.75)';
+      ctx.beginPath();
+      ctx.arc(px, py, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+// ========================================================
+// 🌐 1인칭 릴 전용 WebGL 원근(Perspective) 바다 셰이더
+// ========================================================
+let reelGl = null;
+let reelGlCanvas = null;
+let reelGlProg = null;
+let reelGlUniforms = {};
+
+const REEL_VS = `attribute vec2 a_pos; void main() { gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+const REEL_FS = `
+  precision mediump float;
+  uniform vec2 u_res;
+  uniform float u_time;
+  uniform float u_pan;
+  uniform vec3 u_w1;
+  uniform vec3 u_w2;
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / u_res;
+    float yTop = 1.0 - uv.y;
+    if (yTop < 0.28) {
+      gl_FragColor = vec4(0.0);
+      return;
+    }
+
+    float depth = (yTop - 0.28) / 0.72;
+    float z = 1.0 / max(depth, 0.045);
+    float wx = (uv.x - 0.5 + u_pan) * z;
+
+    float w1 = sin(wx * 4.2 + u_time * 3.0 + z * 1.6);
+    float w2 = cos(wx * 6.8 - z * 2.4 - u_time * 2.2);
+    float crest = smoothstep(0.95, 1.85, w1 + w2) * (1.0 - depth * 0.4);
+    float mist = exp(-depth * 14.0) * 0.55;
+
+    vec3 col = mix(u_w1, u_w2, depth);
+    col = mix(col, vec3(0.88, 0.96, 1.0), clamp(crest * 0.65 + mist, 0.0, 1.0));
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+function hexToRgb01(hex) {
+  const clean = (hex || '#0284c7').replace('#', '');
+  const n = parseInt(clean, 16);
+  if (Number.isNaN(n)) return [0.05, 0.45, 0.75];
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function initReelWebGL() {
+  if (reelGl) return;
+  reelGlCanvas = document.getElementById('reel-shader-canvas');
+  if (!reelGlCanvas || typeof reelGlCanvas.getContext !== 'function') return;
+
+  reelGl = reelGlCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+  if (!reelGl) return;
+
+  const compile = (type, src) => {
+    const s = reelGl.createShader(type);
+    reelGl.shaderSource(s, src);
+    reelGl.compileShader(s);
+    return reelGl.getShaderParameter(s, reelGl.COMPILE_STATUS) ? s : null;
+  };
+  const vs = compile(reelGl.VERTEX_SHADER, REEL_VS);
+  const fs = compile(reelGl.FRAGMENT_SHADER, REEL_FS);
+  if (!vs || !fs) { reelGl = null; return; }
+
+  reelGlProg = reelGl.createProgram();
+  reelGl.attachShader(reelGlProg, vs);
+  reelGl.attachShader(reelGlProg, fs);
+  reelGl.linkProgram(reelGlProg);
+  if (!reelGl.getProgramParameter(reelGlProg, reelGl.LINK_STATUS)) { reelGl = null; return; }
+
+  const buf = reelGl.createBuffer();
+  reelGl.bindBuffer(reelGl.ARRAY_BUFFER, buf);
+  reelGl.bufferData(reelGl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), reelGl.STATIC_DRAW);
+  const loc = reelGl.getAttribLocation(reelGlProg, 'a_pos');
+  reelGl.enableVertexAttribArray(loc);
+  reelGl.vertexAttribPointer(loc, 2, reelGl.FLOAT, false, 0, 0);
+
+  reelGlUniforms = {
+    res: reelGl.getUniformLocation(reelGlProg, 'u_res'),
+    time: reelGl.getUniformLocation(reelGlProg, 'u_time'),
+    pan: reelGl.getUniformLocation(reelGlProg, 'u_pan'),
+    w1: reelGl.getUniformLocation(reelGlProg, 'u_w1'),
+    w2: reelGl.getUniformLocation(reelGlProg, 'u_w2'),
+  };
+}
+
+function renderReelWebGL() {
+  if (!reelGl || !reelGlCanvas || !reelGlProg) return;
+  const w = Math.max(1, Math.round(reelFxW));
+  const h = Math.max(1, Math.round(reelFxH));
+  if (reelGlCanvas.width !== w || reelGlCanvas.height !== h) {
+    reelGlCanvas.width = w;
+    reelGlCanvas.height = h;
+  }
+  const pal = REEL_REGION_PALETTES[state.currentRegion] || REEL_REGION_PALETTES.lake;
+  const c1 = hexToRgb01(pal.water1);
+  const c2 = hexToRgb01(pal.water2);
+
+  reelGl.viewport(0, 0, w, h);
+  reelGl.clearColor(0, 0, 0, 0);
+  reelGl.clear(reelGl.COLOR_BUFFER_BIT);
+  reelGl.useProgram(reelGlProg);
+  reelGl.uniform2f(reelGlUniforms.res, w, h);
+  reelGl.uniform1f(reelGlUniforms.time, reelElapsed);
+  reelGl.uniform1f(reelGlUniforms.pan, (aimX - 50) * -0.004);
+  reelGl.uniform3f(reelGlUniforms.w1, c1[0], c1[1], c1[2]);
+  reelGl.uniform3f(reelGlUniforms.w2, c2[0], c2[1], c2[2]);
+  reelGl.drawArrays(reelGl.TRIANGLE_STRIP, 0, 4);
 }
