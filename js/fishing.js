@@ -367,16 +367,18 @@ function determineFish() {
     }
   });
 
-  if (eligibleHiddenFish.length > 0 && Math.random() < 0.08) {
+  const currentRegionIdx = Math.max(0, REGIONS.findIndex((r) => r.id === state.currentRegion));
+  if (eligibleHiddenFish.length > 0 && Math.random() < 0.03) {
     const hf = randomChoice(eligibleHiddenFish);
     const size = randomRange(hf.minSize, hf.maxSize);
+    const earlyScale = [0.05, 0.15, 0.4][currentRegionIdx] || 1;
     pendingFish = {
       id: hf.id,
       name: hf.name,
       rarity: hf.rarity,
       emoji: hf.emoji,
       size: Number(size.toFixed(1)),
-      price: hf.basePrice,
+      price: Math.max(500, Math.round(hf.basePrice * earlyScale)),
       difficulty: hf.difficulty,
       desc: hf.desc,
       isHiddenFish: true,
@@ -393,16 +395,24 @@ function determineFish() {
     // 1지역 300G ~ 10지역 25만G 수준 (최고가 낚싯대 1000만G 및 물고기 시세 고려)
     const regionIdx = Math.max(0, REGIONS.findIndex((r) => r.id === state.currentRegion));
     const stageMultiplier = [
-      1,     // 1. lake (황금: 800 ~ 1,500G / 일반: 300 ~ 600G)
-      2,     // 2. river (황금: 1,600 ~ 3,000G / 일반: 600 ~ 1,200G)
-      4,     // 3. sea (황금: 3,200 ~ 6,000G / 일반: 1,200 ~ 2,400G)
-      8,     // 4. abyss (황금: 6,400 ~ 12,000G / 일반: 2,400 ~ 4,800G)
-      16,    // 5. glacier (황금: 12,800 ~ 24,000G / 일반: 4,800 ~ 9,600G)
-      32,    // 6. palace (황금: 25,600 ~ 48,000G / 일반: 9,600 ~ 19,200G)
-      60,    // 7. nebula (황금: 48,000 ~ 90,000G / 일반: 18,000 ~ 36,000G)
-      100,   // 8. volcano (황금: 80,000 ~ 150,000G / 일반: 30,000 ~ 60,000G)
-      150,   // 9. timewarp (황금: 120,000 ~ 225,000G / 일반: 45,000 ~ 90,000G)
-      200,   // 10. sky_ocean (황금: 160,000 ~ 300,000G / 일반: 60,000 ~ 120,000G)
+      1,      // 1. lake
+      2,      // 2. river
+      4,      // 3. sea
+      8,      // 4. abyss
+      16,     // 5. glacier
+      32,     // 6. palace
+      60,     // 7. nebula
+      100,    // 8. volcano
+      150,    // 9. timewarp
+      200,    // 10. sky_ocean
+      450,    // 11. emerald_atoll
+      1000,   // 12. aurora_fjord
+      2200,   // 13. phantom_trench
+      5000,   // 14. sunken_atlantis
+      11000,  // 15. starlight_lagoon
+      25000,  // 16. astral_rift
+      55000,  // 17. dimension_nexus
+      120000, // 18. genesis_ocean
     ][regionIdx] || (1 + regionIdx * 15);
 
     const baseMin = isGoldChest ? 800 : 300;

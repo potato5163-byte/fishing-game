@@ -2,22 +2,40 @@ import { state, playSlotMachine } from './state.js';
 import { formatGold } from './utils.js';
 import { showToast } from './ui.js';
 
+const SLOT_BET_TIERS = [
+  { amount: 1000, label: '1천G' },
+  { amount: 10000, label: '1만G' },
+  { amount: 100000, label: '10만G' },
+  { amount: 1000000, label: '100만G' },
+  { amount: 10000000, label: '1,000만G' },
+];
+
 export function showSlotMachineModal() {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
 
+  let selectedBet = 10000;
+
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="modal-slot-scrim">
-      <div class="modal-dialog" style="max-width: 400px;">
+      <div class="modal-dialog" style="max-width: 420px;">
         <div class="modal-top-block block-pink" style="padding: var(--space-md); text-align: center; background: linear-gradient(135deg, #ec4899, #be185d); color: #fff;">
           <div style="font-size: 42px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3));">🎰</div>
           <div class="t-eyebrow" style="color: #fce7f3; margin-top: 4px;">FISHING CASINO</div>
-          <div class="t-headline" style="color: #fff; font-size: 22px;">황금 슬롯머신 (10,000G)</div>
+          <div class="t-headline" style="color: #fff; font-size: 22px;">황금 슬롯머신</div>
         </div>
 
         <div class="modal-content" style="padding: var(--space-lg); text-align: center;">
+          <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px;" id="slot-bet-tiers">
+            ${SLOT_BET_TIERS.map((t) => `
+              <button class="btn-secondary slot-bet-btn" data-bet="${t.amount}" style="height: 30px; padding: 0 9px; font-size: 11px; font-weight: 800; ${t.amount === selectedBet ? 'background: #be185d; color: #fff; border-color: #be185d;' : ''}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
           <div class="t-body-sm" style="color: var(--color-subtext); margin-bottom: 12px;">
-            1회 플레이 비용: <strong style="color: #d97706;">10,000G</strong> · 보유: <span class="tabular-nums" id="slot-player-gold">${formatGold(state.gold)}G</span>
+            배팅 금액: <strong id="slot-bet-display" style="color: #d97706;">${formatGold(selectedBet)}G</strong> · 보유: <span class="tabular-nums" id="slot-player-gold">${formatGold(state.gold)}G</span>
           </div>
 
           <!-- 슬롯 3릴 디스플레이 -->
@@ -28,27 +46,11 @@ export function showSlotMachineModal() {
           </div>
 
           <div id="slot-result-msg" class="t-card-title" style="min-height: 24px; margin: 12px 0 6px 0; color: #0284c7;">
-            레버를 당겨 잭팟을 노려보세요!
+            배팅 금액을 고르고 레버를 당겨보세요!
           </div>
 
-          <!-- 배당표 요약 -->
-          <div style="background: #f8fafc; border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 8px; font-size: 11px; text-align: left; margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>🔥 7️⃣-7️⃣-7️⃣ (초대박 잭팟)</span>
-              <strong style="color: #ef4444;">300,000G (30배)</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>👑 👑-👑-👑 (황금 왕관)</span>
-              <strong style="color: #f59e0b;">150,000G (15배)</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-              <span>🌟 🌟-🌟-🌟 (별 트리플)</span>
-              <strong style="color: #0284c7;">70,000G + 황금미끼 10</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between;">
-              <span>✨ 2개 심볼 일치 (투페어)</span>
-              <strong style="color: #10b981;">12,000G (원금+20%)</strong>
-            </div>
+          <!-- 배당표 요약 (배팅 금액에 비례해 자동 갱신) -->
+          <div id="slot-payout-table" style="background: #f8fafc; border: 1px solid var(--color-hairline); border-radius: var(--radius-sm); padding: 8px; font-size: 11px; text-align: left; margin-bottom: 14px;">
           </div>
 
           <div style="display: flex; gap: 8px;">
@@ -71,13 +73,63 @@ export function showSlotMachineModal() {
   const reel3 = document.getElementById('reel-3');
   const resultMsg = document.getElementById('slot-result-msg');
   const playerGold = document.getElementById('slot-player-gold');
+  const betDisplay = document.getElementById('slot-bet-display');
+  const payoutTable = document.getElementById('slot-payout-table');
   let isSpinning = false;
+
+  const renderPayoutTable = () => {
+    const baitCnt = selectedBet >= 100000 ? 15 : 5;
+    if (betDisplay) betDisplay.textContent = `${formatGold(selectedBet)}G`;
+    if (btnSpin && !isSpinning) {
+      const label = SLOT_BET_TIERS.find((t) => t.amount === selectedBet)?.label || `${formatGold(selectedBet)}G`;
+      btnSpin.textContent = `🎰 슬롯 당기기 (${label})`;
+    }
+    if (payoutTable) {
+      payoutTable.innerHTML = `
+        <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+          <span>🔥 7️⃣-7️⃣-7️⃣ (초대박 잭팟)</span>
+          <strong style="color: #ef4444;">${formatGold(selectedBet * 60)}G (60배)</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+          <span>👑 👑-👑-👑 (황금 왕관)</span>
+          <strong style="color: #f59e0b;">${formatGold(selectedBet * 25)}G (25배)</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+          <span>🌟 🌟-🌟-🌟 (별 트리플)</span>
+          <strong style="color: #0284c7;">${formatGold(selectedBet * 12)}G + 황금미끼 ${baitCnt}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+          <span>🐟 🐟-🐟-🐟 (풍어 트리플)</span>
+          <strong style="color: #0d9488;">${formatGold(selectedBet * 6)}G + 반짝이미끼 ${baitCnt}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+          <span>✨ 2개 페어 (💣 제외, 0.7~2배)</span>
+          <strong style="color: #10b981;">${formatGold(Math.round(selectedBet * 0.7))} ~ ${formatGold(selectedBet * 2)}G</strong>
+        </div>
+      `;
+    }
+  };
+  renderPayoutTable();
+
+  modalRoot.querySelectorAll('.slot-bet-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (isSpinning) return;
+      selectedBet = Number(btn.dataset.bet) || 10000;
+      modalRoot.querySelectorAll('.slot-bet-btn').forEach((b) => {
+        const active = Number(b.dataset.bet) === selectedBet;
+        b.style.background = active ? '#be185d' : '';
+        b.style.color = active ? '#fff' : '';
+        b.style.borderColor = active ? '#be185d' : '';
+      });
+      renderPayoutTable();
+    });
+  });
 
   if (btnSpin) {
     btnSpin.addEventListener('click', () => {
       if (isSpinning) return;
-      if (state.gold < 10000) {
-        showToast('골드가 부족합니다! (필요: 10,000G)');
+      if (state.gold < selectedBet) {
+        showToast(`골드가 부족합니다! (필요: ${formatGold(selectedBet)}G)`);
         return;
       }
 
@@ -100,7 +152,7 @@ export function showSlotMachineModal() {
 
       setTimeout(() => {
         clearInterval(spinTimer);
-        const res = playSlotMachine();
+        const res = playSlotMachine(selectedBet);
 
         reel1.classList.remove('is-spinning');
         reel2.classList.remove('is-spinning');
@@ -127,7 +179,7 @@ export function showSlotMachineModal() {
 
         isSpinning = false;
         btnSpin.disabled = false;
-        btnSpin.textContent = '🎰 슬롯 당기기 (1만G)';
+        renderPayoutTable();
       }, 1000);
     });
   }

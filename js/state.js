@@ -57,11 +57,11 @@ export function createNewState() {
     equippedBoat: 'wood_raft', // 보유 중인 낚싯배
     ownedBoats: ['wood_raft'], // 소유한 낚싯배 목록
     defeatedBosses: {}, // { boss_kraken: { count: 1, firstDefeatedAt: ... }, ... }
-    // 일일 의뢰 (데일리 퀘스트)
+    // 일일 의뢰 (데일리 퀘스트) - 기본 보상 (지역 해금 단계에 비례해 지급)
     dailyQuests: [
-      { id: 'q1', title: '물고기 5마리 낚기', current: 0, target: 5, reward: 5000, completed: false },
-      { id: 'q2', title: '점프 스매시 2회 성공', current: 0, target: 2, reward: 8000, completed: false },
-      { id: 'q3', title: '희귀 이상 물고기 1마리 낚기', current: 0, target: 1, reward: 12000, completed: false },
+      { id: 'q1', title: '물고기 5마리 낚기', current: 0, target: 5, reward: 500, completed: false },
+      { id: 'q2', title: '점프 스매시 2회 성공', current: 0, target: 2, reward: 800, completed: false },
+      { id: 'q3', title: '희귀 이상 물고기 1마리 낚기', current: 0, target: 1, reward: 1200, completed: false },
     ],
     stats: {
       totalCaught: 0,
@@ -468,8 +468,12 @@ export function updateDailyQuestProgress(type, amount = 1) {
     }
     if (q.current >= q.target && !q.completed) {
       q.completed = true;
-      state.gold += q.reward;
-      showToast(`📜 의뢰 완료: [${q.title}] 달성! (+${q.reward}G)`);
+      const regionScaleTable = [1, 2, 4, 9, 20, 45, 100, 220, 500, 1100, 2500, 5500, 12000, 26000, 55000, 120000, 260000, 550000];
+      const unlockedIdx = Math.min(regionScaleTable.length - 1, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+      const scaledReward = Math.round(q.reward * regionScaleTable[unlockedIdx]);
+      state.gold += scaledReward;
+      state.stats.totalEarned = (state.stats.totalEarned || 0) + scaledReward;
+      showToast(`📜 의뢰 완료: [${q.title}] 달성! (+${scaledReward.toLocaleString()}G)`);
       updateTopbar();
     }
   });
@@ -1285,19 +1289,35 @@ export function getEffectiveBagCapacity() {
   return baseCap + (currentBoat.bagBonus || 0);
 }
 
-// 🎰 10,000G 행운의 슬롯머신 돌리기
-export function playSlotMachine() {
-  const COST = 10000;
+// 🎰 배팅 금액별 행운의 슬롯머신 돌리기
+export function playSlotMachine(betAmount = 10000) {
+  const COST = Math.max(1000, Math.floor(Number(betAmount) || 10000));
   if (state.gold < COST) {
-    return { ok: false, error: '골드가 부족합니다! (필요: 10,000G)' };
+    return { ok: false, error: `골드가 부족합니다! (필요: ${COST.toLocaleString()}G)` };
   }
 
   state.gold -= COST;
 
-  const symbols = ['🐟', '🌟', '👑', '7️⃣', '💣'];
-  const r1 = symbols[Math.floor(Math.random() * symbols.length)];
-  const r2 = symbols[Math.floor(Math.random() * symbols.length)];
-  const r3 = symbols[Math.floor(Math.random() * symbols.length)];
+  // 확률 가중치: 💣 24%, 🐟 32%, 🌟 22%, 👑 14%, 7️⃣ 8%
+  const symbolPool = [
+    { s: '💣', w: 24 },
+    { s: '🐟', w: 32 },
+    { s: '🌟', w: 22 },
+    { s: '👑', w: 14 },
+    { s: '7️⃣', w: 8 },
+  ];
+  const pickWeightedSymbol = () => {
+    const roll = Math.random() * 100;
+    let acc = 0;
+    for (const item of symbolPool) {
+      acc += item.w;
+      if (roll < acc) return item.s;
+    }
+    return '💣';
+  };
+  const r1 = pickWeightedSymbol();
+  const r2 = pickWeightedSymbol();
+  const r3 = pickWeightedSymbol();
 
   let prizeType = 'none';
   let prizeName = '아쉬워요, 다음 기회에!';
@@ -1306,26 +1326,50 @@ export function playSlotMachine() {
 
   if (r1 === '7️⃣' && r2 === '7️⃣' && r3 === '7️⃣') {
     prizeType = 'jackpot';
-    prizeName = '🔥 [초대박 777 잭팟] 300,000G!';
-    rewardGold = 300000;
+    rewardGold = COST * 60;
+    prizeName = `🔥 [초대박 777 잭팟] ${rewardGold.toLocaleString()}G!`;
   } else if (r1 === '👑' && r2 === '👑' && r3 === '👑') {
     prizeType = 'crown';
-    prizeName = '👑 [황금 왕관 트리플] 150,000G!';
-    rewardGold = 150000;
+    rewardGold = COST * 25;
+    prizeName = `👑 [황금 왕관 트리플] ${rewardGold.toLocaleString()}G!`;
   } else if (r1 === '🌟' && r2 === '🌟' && r3 === '🌟') {
     prizeType = 'star';
-    prizeName = '🌟 [행운의 별 트리플] 70,000G + 황금 미끼 10개!';
-    rewardGold = 70000;
-    rewardBait = { type: 'golden', count: 10 };
+    rewardGold = COST * 12;
+    const baitCnt = COST >= 100000 ? 15 : 5;
+    rewardBait = { type: 'golden', count: baitCnt };
+    prizeName = `🌟 [행운의 별 트리플] ${rewardGold.toLocaleString()}G + 황금 미끼 ${baitCnt}개!`;
   } else if (r1 === '🐟' && r2 === '🐟' && r3 === '🐟') {
     prizeType = 'fish';
-    prizeName = '🐟 [풍어 트리플] 40,000G + 반짝이 미끼 10개!';
-    rewardGold = 40000;
-    rewardBait = { type: 'shiny', count: 10 };
-  } else if (r1 === r2 || r2 === r3 || r1 === r3) {
-    prizeType = 'pair';
-    prizeName = '✨ [투 페어 매칭] 원금 회수 12,000G!';
-    rewardGold = 12000;
+    rewardGold = COST * 6;
+    const baitCnt = COST >= 100000 ? 15 : 5;
+    rewardBait = { type: 'shiny', count: baitCnt };
+    prizeName = `🐟 [풍어 트리플] ${rewardGold.toLocaleString()}G + 반짝이 미끼 ${baitCnt}개!`;
+  } else if (r1 === '💣' && r2 === '💣' && r3 === '💣') {
+    prizeType = 'none';
+    prizeName = '💣 [폭탄 3개] 콰광! 배팅금을 모두 잃었습니다!';
+  } else {
+    let matchedPair = null;
+    if (r1 === r2 && r1 !== '💣') matchedPair = r1;
+    else if (r2 === r3 && r2 !== '💣') matchedPair = r2;
+    else if (r1 === r3 && r1 !== '💣') matchedPair = r1;
+
+    if (matchedPair === '7️⃣') {
+      prizeType = 'pair';
+      rewardGold = Math.round(COST * 2.0);
+      prizeName = `✨ [럭키 77 페어] ${rewardGold.toLocaleString()}G (2배)!`;
+    } else if (matchedPair === '👑') {
+      prizeType = 'pair';
+      rewardGold = Math.round(COST * 1.5);
+      prizeName = `👑 [왕관 페어] ${rewardGold.toLocaleString()}G (1.5배)!`;
+    } else if (matchedPair === '🌟') {
+      prizeType = 'pair';
+      rewardGold = Math.round(COST * 1.1);
+      prizeName = `🌟 [별 페어] ${rewardGold.toLocaleString()}G (1.1배)!`;
+    } else if (matchedPair === '🐟') {
+      prizeType = 'pair';
+      rewardGold = Math.round(COST * 0.7);
+      prizeName = `🐟 [물고기 페어] ${rewardGold.toLocaleString()}G (70% 페이백)!`;
+    }
   }
 
   if (rewardGold > 0) {
@@ -1342,6 +1386,7 @@ export function playSlotMachine() {
   return {
     ok: true,
     reels: [r1, r2, r3],
+    cost: COST,
     prizeType,
     prizeName,
     rewardGold,

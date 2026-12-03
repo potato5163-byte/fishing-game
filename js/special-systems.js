@@ -603,11 +603,31 @@ function showFusionResultModal(hybrid, finalPrice, parent1, parent2) {
 // 3. 🏗️ 침몰선 보물 인양 크레인 시스템
 // ========================================================
 
-export function showSalvageCraneModal() {
+const SALVAGE_TIERS = [
+  { cost: 10000, mult: 0.2, label: '1만G' },
+  { cost: 50000, mult: 1, label: '5만G' },
+  { cost: 500000, mult: 10, label: '50만G' },
+  { cost: 5000000, mult: 100, label: '500만G' },
+  { cost: 50000000, mult: 1000, label: '5,000만G' },
+];
+
+const SALVAGE_WEIGHTS = [44, 28, 16, 7, 4, 1];
+
+function pickWeightedSalvageItem() {
+  const total = SALVAGE_WEIGHTS.reduce((a, b) => a + b, 0);
+  let roll = Math.random() * total;
+  for (let i = 0; i < SALVAGE_ITEMS.length; i++) {
+    roll -= (SALVAGE_WEIGHTS[i] || 1);
+    if (roll <= 0) return SALVAGE_ITEMS[i];
+  }
+  return SALVAGE_ITEMS[0];
+}
+
+export function showSalvageCraneModal(initialCost = 50000) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
 
-  const cost = 30000;
+  let selectedTier = SALVAGE_TIERS.find((t) => t.cost === initialCost) || SALVAGE_TIERS[1];
 
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="salvage-modal-scrim">
@@ -617,25 +637,65 @@ export function showSalvageCraneModal() {
           <button id="btn-close-salvage" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
         </div>
         <div class="t-headline" style="color: #9a3412;">🏗️ 침몰선 보물 인양 크레인</div>
-        <div class="t-subhead">심해 바닥에 가라앉은 고대 침몰선의 황금 궤짝과 유물을 와이어 크레인으로 인양합니다!</div>
+        <div class="t-subhead">투자 금액에 따라 인양되는 유물의 감정 가치가 비례하여 상승합니다!</div>
 
-        <div style="background: #ffffff; padding: 16px; border-radius: var(--radius-md); margin: 16px 0; border: 2px solid #fdba74; text-align: center;">
+        <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 12px 0 4px;">
+          ${SALVAGE_TIERS.map((t) => `
+            <button class="btn-secondary salvage-tier-btn" data-cost="${t.cost}" style="height: 30px; padding: 0 9px; font-size: 11px; font-weight: 800; ${t.cost === selectedTier.cost ? 'background: #ea580c; color: #fff; border-color: #ea580c;' : ''}">
+              ${t.label}
+            </button>
+          `).join('')}
+        </div>
+
+        <div style="background: #ffffff; padding: 16px; border-radius: var(--radius-md); margin: 10px 0 14px; border: 2px solid #fdba74; text-align: center;">
           <div style="font-size: 48px; animation: bounce 1s infinite alternate;">⚓</div>
           <div style="font-size: 15px; font-weight: 800; color: #c2410c; margin-top: 8px;">심해 1,000m 바닥 탐사 준비 완료</div>
-          <div style="font-size: 12px; color: #78716c; margin-top: 4px;">인양 1회 비용: 30,000G (최소 5,000G ~ 최대 800,000G 상당 유물 인양)</div>
+          <div id="salvage-cost-desc" style="font-size: 12px; color: #78716c; margin-top: 4px;"></div>
         </div>
 
         <button id="btn-start-salvage" class="btn-primary" style="width: 100%; height: 52px; background: #ea580c; font-size: 16px; font-weight: 800;">
-          🏗️ 와이어 투하 & 인양 시작 (30,000G)
+          🏗️ 와이어 투하 & 인양 시작 (${selectedTier.label})
         </button>
 
-        <div style="margin-top: 16px; font-size: 12px; color: #78716c;">
-          <div style="font-weight: 700; color: #9a3412; margin-bottom: 4px;">출현 가능 유물 목록:</div>
-          ${SALVAGE_ITEMS.map(item => `<div>• ${item.name} (${item.price.toLocaleString()}G) - ${item.desc}</div>`).join('')}
-        </div>
+        <div id="salvage-loot-list" style="margin-top: 16px; font-size: 12px; color: #78716c;"></div>
       </div>
     </div>
   `;
+
+  const renderSalvageTierInfo = () => {
+    const minVal = Math.round(SALVAGE_ITEMS[0].price * selectedTier.mult);
+    const maxVal = Math.round(SALVAGE_ITEMS[SALVAGE_ITEMS.length - 1].price * selectedTier.mult);
+    const descEl = document.getElementById('salvage-cost-desc');
+    if (descEl) {
+      descEl.textContent = `인양 1회 비용: ${formatGold(selectedTier.cost)}G (예상 가치: ${formatGold(minVal)}G ~ 최대 ${formatGold(maxVal)}G)`;
+    }
+    const startBtn = document.getElementById('btn-start-salvage');
+    if (startBtn && !startBtn.disabled) {
+      startBtn.textContent = `🏗️ 와이어 투하 & 인양 시작 (${formatGold(selectedTier.cost)}G)`;
+    }
+    const lootList = document.getElementById('salvage-loot-list');
+    if (lootList) {
+      lootList.innerHTML = `
+        <div style="font-weight: 700; color: #9a3412; margin-bottom: 4px;">출현 가능 유물 목록 (배율 ${selectedTier.mult}배):</div>
+        ${SALVAGE_ITEMS.map((item, idx) => `<div>• ${item.name} (${formatGold(Math.round(item.price * selectedTier.mult))}G, ${SALVAGE_WEIGHTS[idx]}%)</div>`).join('')}
+      `;
+    }
+  };
+  renderSalvageTierInfo();
+
+  modalRoot.querySelectorAll('.salvage-tier-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const c = Number(btn.dataset.cost);
+      selectedTier = SALVAGE_TIERS.find((t) => t.cost === c) || SALVAGE_TIERS[1];
+      modalRoot.querySelectorAll('.salvage-tier-btn').forEach((b) => {
+        const active = Number(b.dataset.cost) === selectedTier.cost;
+        b.style.background = active ? '#ea580c' : '';
+        b.style.color = active ? '#fff' : '';
+        b.style.borderColor = active ? '#ea580c' : '';
+      });
+      renderSalvageTierInfo();
+    });
+  });
 
   document.getElementById('btn-close-salvage')?.addEventListener('click', () => {
     modalRoot.innerHTML = '';
@@ -645,39 +705,41 @@ export function showSalvageCraneModal() {
   });
 
   document.getElementById('btn-start-salvage')?.addEventListener('click', () => {
-    if (state.gold < cost) {
-      showToast('인양 작업비(30,000G)가 부족합니다.');
+    if (state.gold < selectedTier.cost) {
+      showToast(`인양 작업비(${formatGold(selectedTier.cost)}G)가 부족합니다.`);
       return;
     }
 
-    state.gold -= cost;
+    state.gold -= selectedTier.cost;
     saveGame();
     updateTopbar();
 
     const startBtn = document.getElementById('btn-start-salvage');
     if (startBtn) {
       startBtn.disabled = true;
-      startBtn.textContent = '⏳ 심해 와이어 인양 중... (3초 소요)';
+      startBtn.textContent = '⏳ 심해 와이어 인양 중...';
     }
 
     playSound('cast');
     showToast('⚓ 초고강도 와이어가 심해 1,000m 바닥으로 내려갑니다...');
 
+    const activeTier = selectedTier;
     setTimeout(() => {
-      const pickedItem = SALVAGE_ITEMS[Math.floor(Math.random() * SALVAGE_ITEMS.length)];
-      addGold(pickedItem.price);
+      const pickedItem = pickWeightedSalvageItem();
+      const scaledPrice = Math.round(pickedItem.price * activeTier.mult);
+      addGold(scaledPrice);
       playSound('legendary');
 
-      showSalvageResultModal(pickedItem);
+      showSalvageResultModal(pickedItem, scaledPrice, activeTier);
     }, 1200);
   });
 }
 
-function showSalvageResultModal(item) {
+function showSalvageResultModal(item, scaledPrice, tier) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
 
-  const isJackpot = item.price >= 100000;
+  const isJackpot = scaledPrice >= tier.cost * 3;
 
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="salvage-result-scrim">
@@ -698,13 +760,13 @@ function showSalvageResultModal(item) {
             ${item.desc}
           </div>
           <div style="font-size: 24px; font-weight: 900; color: #f59e0b; margin-top: 14px;" class="tabular-nums">
-            +${item.price.toLocaleString()}G 획득!
+            +${formatGold(scaledPrice)}G 획득!
           </div>
         </div>
 
         <div style="display: flex; gap: 8px;">
           <button id="btn-salvage-again" class="btn-primary" style="flex: 1; height: 48px; background: #ea580c; font-weight: 800;">
-            한 번 더 인양 (30,000G)
+            한 번 더 (${formatGold(tier.cost)}G)
           </button>
           <button id="btn-close-salvage-result" class="btn-secondary" style="flex: 1; height: 48px; font-weight: 700;">
             확인
@@ -722,7 +784,7 @@ function showSalvageResultModal(item) {
   });
 
   document.getElementById('btn-salvage-again')?.addEventListener('click', () => {
-    showSalvageCraneModal();
+    showSalvageCraneModal(tier.cost);
     setTimeout(() => {
       document.getElementById('btn-start-salvage')?.click();
     }, 100);
@@ -754,8 +816,19 @@ export function showExpeditionModal() {
     }
   }
 
-  // 배에 따른 보너스 계산
-  const boatSpeedBonus = state.equippedBoat === 'speed' ? 20 : state.equippedBoat === 'yacht' ? 50 : state.equippedBoat === 'hover' ? 100 : state.equippedBoat === 'mothership' ? 150 : 0;
+  // 배에 따른 보너스 계산 (BOATS 실제 ID 기준)
+  const EXPEDITION_BOAT_BONUS = {
+    wood_raft: 0,
+    fishing_boat: 10,
+    speed_boat: 25,
+    luxury_yacht: 50,
+    hover_craft: 90,
+    hyperion_mothership: 140,
+    dimension_ark: 200,
+    quantum_mothership: 300,
+  };
+  const boatSpeedBonus = EXPEDITION_BOAT_BONUS[state.equippedBoat] || 0;
+  let expMult = 1;
 
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="expedition-modal-scrim">
@@ -813,21 +886,17 @@ export function showExpeditionModal() {
           `
             : `
             <!-- 원정 코스 선택 리스트 -->
-            <div style="font-size: 13px; font-weight: 800; color: #065f46; margin: 14px 0 8px;">📍 탐사 항로 선택:</div>
-            <div style="display: flex; flex-direction: column; gap: 10px;">
-              ${EXPEDITION_COURSES.map((course) => `
-                <div style="background: #ffffff; padding: 12px; border-radius: var(--radius-md); border: 1.5px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
-                  <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div style="font-weight: 800; font-size: 14px; color: #1e293b;">${course.emoji} ${course.name}</div>
-                    <div style="font-size: 12px; font-weight: 700; color: #0284c7;">소요: ${Math.round(course.durationSec / 60)}분</div>
-                  </div>
-                  <div style="font-size: 11px; color: #64748b; line-height: 1.4;">${course.desc}</div>
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
-                    <div style="font-size: 12px; color: #d97706; font-weight: 700;">예상: +${formatGold(course.minGold)} ~ ${formatGold(course.maxGold)}G</div>
-                    <button class="btn-primary btn-start-course" data-course-id="${course.id}" style="height: 34px; padding: 0 12px; font-size: 12px; background: #059669;">출항 (${formatGold(course.cost)}G)</button>
-                  </div>
-                </div>
-              `).join('')}
+            <div style="display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px;">
+              <div style="font-size: 13px; font-weight: 800; color: #065f46;">📍 탐사 항로 선택:</div>
+              <div style="display: flex; gap: 4px;">
+                ${[1, 5, 20].map((m) => `
+                  <button class="btn-secondary exp-mult-btn" data-mult="${m}" style="height: 26px; padding: 0 8px; font-size: 11px; font-weight: 800; ${m === expMult ? 'background: #059669; color: #fff; border-color: #059669;' : ''}">
+                    ${m}배 투자
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+            <div id="exp-course-list" style="display: flex; flex-direction: column; gap: 10px;">
             </div>
           `
         }
@@ -835,19 +904,49 @@ export function showExpeditionModal() {
     </div>
   `;
 
+  const renderExpeditionCourses = () => {
+    const listEl = document.getElementById('exp-course-list');
+    if (!listEl) return;
+    listEl.innerHTML = EXPEDITION_COURSES.map((course) => `
+      <div style="background: #ffffff; padding: 12px; border-radius: var(--radius-md); border: 1.5px solid #cbd5e1; display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-weight: 800; font-size: 14px; color: #1e293b;">${course.emoji} ${course.name}</div>
+          <div style="font-size: 12px; font-weight: 700; color: #0284c7;">소요: ${Math.round(course.durationSec / 60)}분</div>
+        </div>
+        <div style="font-size: 11px; color: #64748b; line-height: 1.4;">${course.desc}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #e2e8f0;">
+          <div style="font-size: 12px; color: #d97706; font-weight: 700;">예상: +${formatGold(course.minGold * expMult)} ~ ${formatGold(course.maxGold * expMult)}G</div>
+          <button class="btn-primary btn-start-course" data-course-id="${course.id}" style="height: 34px; padding: 0 12px; font-size: 12px; background: #059669;">출항 (${formatGold(course.cost * expMult)}G)</button>
+        </div>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('.btn-start-course').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        startExpeditionCourse(btn.dataset.courseId, expMult);
+      });
+    });
+  };
+  renderExpeditionCourses();
+
+  modalRoot.querySelectorAll('.exp-mult-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      expMult = Number(btn.dataset.mult) || 1;
+      modalRoot.querySelectorAll('.exp-mult-btn').forEach((b) => {
+        const active = Number(b.dataset.mult) === expMult;
+        b.style.background = active ? '#059669' : '';
+        b.style.color = active ? '#fff' : '';
+        b.style.borderColor = active ? '#059669' : '';
+      });
+      renderExpeditionCourses();
+    });
+  });
+
   document.getElementById('btn-close-expedition')?.addEventListener('click', () => {
     modalRoot.innerHTML = '';
   });
   document.getElementById('expedition-modal-scrim')?.addEventListener('click', (e) => {
     if (e.target.id === 'expedition-modal-scrim') modalRoot.innerHTML = '';
-  });
-
-  // 출항 버튼 이벤트
-  modalRoot.querySelectorAll('.btn-start-course').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const courseId = btn.dataset.courseId;
-      startExpeditionCourse(courseId);
-    });
   });
 
   // 보상 수령 버튼
@@ -880,18 +979,20 @@ export function showExpeditionModal() {
   });
 }
 
-function startExpeditionCourse(courseId) {
+function startExpeditionCourse(courseId, mult = 1) {
   const course = EXPEDITION_COURSES.find((c) => c.id === courseId);
   if (!course) return;
 
-  if (state.gold < course.cost) {
-    showToast(`출항 준비금(${formatGold(course.cost)}G)이 부족합니다.`);
+  const totalCost = course.cost * mult;
+  if (state.gold < totalCost) {
+    showToast(`출항 준비금(${formatGold(totalCost)}G)이 부족합니다.`);
     return;
   }
 
-  state.gold -= course.cost;
+  state.gold -= totalCost;
   state.expeditionData = {
     courseId: course.id,
+    mult,
     startedAt: Date.now(),
     durationSec: course.durationSec,
     isActive: true,
@@ -909,9 +1010,20 @@ function claimExpeditionRewards() {
   if (!exp) return;
 
   const course = EXPEDITION_COURSES.find((c) => c.id === exp.courseId) || EXPEDITION_COURSES[0];
-  const boatBonusPct = state.equippedBoat === 'speed' ? 20 : state.equippedBoat === 'yacht' ? 50 : state.equippedBoat === 'hover' ? 100 : state.equippedBoat === 'mothership' ? 150 : 0;
+  const EXPEDITION_BOAT_BONUS = {
+    wood_raft: 0,
+    fishing_boat: 10,
+    speed_boat: 25,
+    luxury_yacht: 50,
+    hover_craft: 90,
+    hyperion_mothership: 140,
+    dimension_ark: 200,
+    quantum_mothership: 300,
+  };
+  const boatBonusPct = EXPEDITION_BOAT_BONUS[state.equippedBoat] || 0;
+  const mult = exp.mult || 1;
 
-  const baseGold = randomRange(course.minGold, course.maxGold);
+  const baseGold = randomRange(course.minGold, course.maxGold) * mult;
   const rewardGold = Math.round(baseGold * (1 + boatBonusPct / 100));
 
   addGold(rewardGold);
@@ -1093,20 +1205,28 @@ export function showTournamentModal() {
             <!-- 대회 출전 안내 -->
             <div style="background: #ffffff; border-radius: var(--radius-md); padding: 16px; margin: 14px 0; border: 2px solid #fdba74; text-align: center;">
               <div style="font-size: 48px; animation: bounce 1s infinite alternate;">🏆</div>
-              <div style="font-size: 16px; font-weight: 900; color: #c2410c; margin-top: 8px;">제 1회 물결 낚시터 명인 챔피언십</div>
-              <div style="font-size: 12px; color: #78716c; margin-top: 4px;">제한 시간 3분 동안 낚은 가장 큰 물고기로 순위가 결정됩니다!</div>
+              <div style="font-size: 16px; font-weight: 900; color: #c2410c; margin-top: 8px;">물결 낚시터 명인 챔피언십</div>
+              <div style="font-size: 12px; color: #78716c; margin-top: 4px;">참가비(리그)에 비례해 우승 상금이 결정됩니다!</div>
 
-              <div style="background: #fff7ed; padding: 12px; border-radius: var(--radius-md); margin-top: 14px; border: 1px solid #ffedd5; text-align: left; font-size: 12px; line-height: 1.6;">
-                <div style="font-weight: 800; color: #9a3412; margin-bottom: 4px;">🏆 순위별 상금 안내:</div>
-                <div>🥇 1위 (챔피언): <strong style="color: #d97706;">500,000G</strong> + 👑 영예 칭호</div>
-                <div>🥈 2위: <strong style="color: #64748b;">200,000G</strong></div>
-                <div>🥉 3위: <strong style="color: #b45309;">100,000G</strong></div>
-                <div>4~6위 참가상: <strong>20,000G</strong></div>
+              <div style="display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 12px;">
+                ${[
+                  { fee: 5000, label: '일반 (5천G)' },
+                  { fee: 50000, label: '프로 (5만G)' },
+                  { fee: 500000, label: '마스터 (50만G)' },
+                  { fee: 5000000, label: '레전드 (500만G)' },
+                ].map((tier, i) => `
+                  <button class="btn-secondary tour-tier-btn" data-fee="${tier.fee}" style="height: 28px; padding: 0 8px; font-size: 11px; font-weight: 800; ${i === 0 ? 'background: #ea580c; color: #fff; border-color: #ea580c;' : ''}">
+                    ${tier.label}
+                  </button>
+                `).join('')}
+              </div>
+
+              <div id="tour-prize-preview" style="background: #fff7ed; padding: 12px; border-radius: var(--radius-md); margin-top: 12px; border: 1px solid #ffedd5; text-align: left; font-size: 12px; line-height: 1.6;">
               </div>
             </div>
 
-            <button id="btn-start-tournament" class="btn-primary" style="width: 100%; height: 50px; background: #ea580c; font-size: 16px; font-weight: 800;">
-              ⚔️ 토너먼트 리그 출전하기 (10,000G)
+            <button id="btn-start-tournament" data-fee="5000" class="btn-primary" style="width: 100%; height: 50px; background: #ea580c; font-size: 16px; font-weight: 800;">
+              ⚔️ 토너먼트 리그 출전하기 (5,000G)
             </button>
           `
         }
@@ -1121,9 +1241,42 @@ export function showTournamentModal() {
     if (e.target.id === 'tournament-modal-scrim') modalRoot.innerHTML = '';
   });
 
+  const renderTourPrizePreview = (fee) => {
+    const previewEl = document.getElementById('tour-prize-preview');
+    const startBtn = document.getElementById('btn-start-tournament');
+    if (previewEl) {
+      previewEl.innerHTML = `
+        <div style="font-weight: 800; color: #9a3412; margin-bottom: 4px;">🏆 순위별 상금 안내 (참가비 ${formatGold(fee)}G):</div>
+        <div>🥇 1위 (15배): <strong style="color: #d97706;">${formatGold(fee * 15)}G</strong></div>
+        <div>🥈 2위 (6배): <strong style="color: #64748b;">${formatGold(fee * 6)}G</strong></div>
+        <div>🥉 3위 (2.5배): <strong style="color: #b45309;">${formatGold(Math.round(fee * 2.5))}G</strong></div>
+        <div>4~6위 참가상 (30%): <strong>${formatGold(Math.round(fee * 0.3))}G</strong></div>
+      `;
+    }
+    if (startBtn) {
+      startBtn.dataset.fee = String(fee);
+      startBtn.textContent = `⚔️ 토너먼트 리그 출전하기 (${formatGold(fee)}G)`;
+    }
+  };
+  renderTourPrizePreview(5000);
+
+  modalRoot.querySelectorAll('.tour-tier-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const fee = Number(btn.dataset.fee) || 5000;
+      modalRoot.querySelectorAll('.tour-tier-btn').forEach((b) => {
+        const active = Number(b.dataset.fee) === fee;
+        b.style.background = active ? '#ea580c' : '';
+        b.style.color = active ? '#fff' : '';
+        b.style.borderColor = active ? '#ea580c' : '';
+      });
+      renderTourPrizePreview(fee);
+    });
+  });
+
   // 대회 시작 버튼
-  document.getElementById('btn-start-tournament')?.addEventListener('click', () => {
-    startTournament();
+  document.getElementById('btn-start-tournament')?.addEventListener('click', (e) => {
+    const fee = Number(e.currentTarget.dataset.fee) || 5000;
+    startTournament(fee);
   });
 
   // 낚시터 가기
@@ -1138,23 +1291,27 @@ export function showTournamentModal() {
   });
 }
 
-function startTournament() {
-  const entryFee = 10000;
+function startTournament(entryFee = 5000) {
   if (state.gold < entryFee) {
-    showToast('토너먼트 참가비(10,000G)가 부족합니다.');
+    showToast(`토너먼트 참가비(${formatGold(entryFee)}G)가 부족합니다.`);
     return;
   }
+
+  const regionIdx = Math.max(0, (state.unlockedRegions?.length || 1) - 1);
+  const npcScale = Math.min(1.5, 0.22 + regionIdx * 0.12);
 
   state.gold -= entryFee;
   state.tournamentData = {
     isActive: true,
+    entryFee,
     startedAt: Date.now(),
     durationSec: 180, // 3분
     playerRecord: 0,
     playerFishName: '기록 없음',
     npcList: TOURNAMENT_NPCS.map((npc) => ({
       ...npc,
-      baseSize: npc.baseSize + Math.random() * 20 - 10,
+      baseSize: Math.max(15, (npc.baseSize + Math.random() * 20 - 10) * npcScale),
+      growth: npc.growth * npcScale,
     })),
   };
 
@@ -1188,16 +1345,17 @@ function finishTournament(rank, leaderboard) {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
 
-  let prizeGold = 20000;
+  const entryFee = state.tournamentData?.entryFee || 5000;
+  let prizeGold = Math.round(entryFee * 0.3);
   let trophyText = '참가상';
   if (rank === 1) {
-    prizeGold = 500000;
+    prizeGold = entryFee * 15;
     trophyText = '🥇 1위 챔피언 트로피';
   } else if (rank === 2) {
-    prizeGold = 200000;
+    prizeGold = entryFee * 6;
     trophyText = '🥈 2위 실버 트로피';
   } else if (rank === 3) {
-    prizeGold = 100000;
+    prizeGold = Math.round(entryFee * 2.5);
     trophyText = '🥉 3위 브론즈 트로피';
   }
 
@@ -1442,6 +1600,12 @@ export function showDroneModal() {
   const regionFishList = FISH.filter((f) => f.region === state.currentRegion);
   const isDroneRunning = isDroneAutoActive();
   const batteryCount = state.droneBattery || 0;
+  const currentRegionIdx = Math.max(0, REGIONS.findIndex((r) => r.id === state.currentRegion));
+  const droneCostTable = [
+    3000, 7500, 18000, 45000, 110000, 260000, 600000, 1400000, 3200000,
+    7500000, 16000000, 35000000, 75000000, 160000000, 350000000, 750000000, 1500000000, 3000000000,
+  ];
+  const droneChargeCost = droneCostTable[Math.min(droneCostTable.length - 1, currentRegionIdx)] || 15000;
 
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="drone-modal-scrim">
@@ -1506,7 +1670,7 @@ export function showDroneModal() {
 
           <div style="display: flex; gap: 8px; margin-top: 12px;">
             <button id="btn-charge-battery-gold" class="btn-secondary" style="flex: 1; height: 38px; font-size: 12px; background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">
-              ⚡ 배터리 충전 (15,000G / +30회)
+              ⚡ 배터리 충전 (${formatGold(droneChargeCost)}G / +30회)
             </button>
           </div>
         </div>
@@ -1531,12 +1695,11 @@ export function showDroneModal() {
   });
 
   document.getElementById('btn-charge-battery-gold')?.addEventListener('click', () => {
-    const cost = 15000;
-    if (state.gold < cost) {
-      showToast('골드가 부족합니다! (필요: 15,000G)');
+    if (state.gold < droneChargeCost) {
+      showToast(`골드가 부족합니다! (필요: ${formatGold(droneChargeCost)}G)`);
       return;
     }
-    state.gold -= cost;
+    state.gold -= droneChargeCost;
     chargeDroneBattery(30);
     playSound('catch');
     showToast('🔋 드론 배터리가 30회 완충되었습니다!');
