@@ -297,7 +297,37 @@ function drawSkyCelestials(ctx) {
     ctx.beginPath();
     ctx.arc(sx, sy, 52, 0, Math.PI * 2);
     ctx.fill();
+
+    // 2.5D 떠가는 구름 & 갈매기 실루엣
+    drawCloudsAndBirds(ctx);
   }
+}
+
+function drawCloudsAndBirds(ctx) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  for (let i = 0; i < 3; i++) {
+    const cx = (((i * 0.36 + elapsedSec * (0.012 + i * 0.004)) % 1.2) - 0.1) * envWidth;
+    const cy = envHeight * (0.1 + i * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 28 + i * 6, 9 + i * 2, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 16, cy - 3, 18, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+  ctx.lineWidth = 1.4;
+  for (let b = 0; b < 2; b++) {
+    const bx = (((b * 0.48 + elapsedSec * 0.032) % 1.15) - 0.08) * envWidth;
+    const by = envHeight * (0.14 + b * 0.07) + Math.sin(elapsedSec * 3 + b) * 3;
+    const flap = Math.sin(elapsedSec * 7 + b * 2) * 3;
+    ctx.beginPath();
+    ctx.moveTo(bx - 6, by + flap);
+    ctx.quadraticCurveTo(bx - 3, by - 3, bx, by);
+    ctx.quadraticCurveTo(bx + 3, by - 3, bx + 6, by + flap);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawBlackHoleHalo(ctx) {

@@ -54,6 +54,7 @@ let hitstopTimer = 0;
 let speedLineTimer = 0;
 const reelParticles = [];
 const reelShockwaves = [];
+const wakeTrail = [];
 
 // QTE 특수 커맨드 상태 변수
 let qteActive = false;
@@ -509,6 +510,13 @@ function updatePhysics(dt) {
 
 let lastRenderedFishState = '';
 
+function getFishDepthMetrics() {
+  const depthT = clamp(progress / 100, 0, 1);
+  const yNorm = 0.34 + depthT * 0.25; // 멀수록 수평선(34%), 가까워질수록 앞쪽(59%)
+  const scale = 0.62 + depthT * 0.78; // 0.62배 -> 1.40배
+  return { depthT, yNorm, scale };
+}
+
 function updateReelDOM() {
   const crosshair = document.getElementById('reel-crosshair');
   const fish3D = document.getElementById('reel-fish-3d');
@@ -519,28 +527,36 @@ function updateReelDOM() {
   const distText = document.getElementById('reel-target-dist');
   const timeText = document.getElementById('reel-hud-time');
   const firstPersonRod = document.getElementById('first-person-rod');
+  const horizonGlow = document.querySelector('.reel-horizon-glow');
 
   const runeBonuses = getRodRuneBonuses(state.equippedRod);
   const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
   const rodWidth = ((currentRodData ? currentRodData.trackingWidth : 26) + (enhanceBonus * 2.5)) * (1 + runeZone);
   const isLockedOn = Math.abs(fishX - aimX) <= (rodWidth / 2);
+  const { depthT, yNorm, scale } = getFishDepthMetrics();
+  const camPanX = (aimX - 50) * -0.3;
 
-  // 1. 조준선 위치 및 실제 판정 크기 반영
+  if (horizonGlow) {
+    horizonGlow.style.transform = `translateX(${camPanX.toFixed(1)}px)`;
+  }
+
+  // 1. 2.5D 원근 조준 링 (수면 위에 눕혀진 3D 리티클)
   if (crosshair) {
     crosshair.style.left = `${aimX}%`;
+    crosshair.style.top = `${(yNorm * 100).toFixed(1)}%`;
     const visualDia = Math.max(66, Math.min(180, Math.round(rodWidth * 2.4)));
     crosshair.style.width = `${visualDia}px`;
     crosshair.style.height = `${visualDia}px`;
-    if (isLockedOn) {
-      crosshair.classList.add('is-locked');
-    } else {
-      crosshair.classList.remove('is-locked');
-    }
+    const ringScale = 0.75 + depthT * 0.45;
+    crosshair.style.transform = `translate(-50%, -50%) perspective(420px) rotateX(44deg) scale(${ringScale.toFixed(2)})`;
+    crosshair.classList.toggle('is-locked', isLockedOn);
   }
 
-  // 2. 3D 물고기 위치 & 점프 상태
+  // 2. 2.5D 물고기 위치 & Z축 원근 크기 & 점프 상태
   if (fish3D) {
     fish3D.style.left = `${fishX}%`;
+    fish3D.style.top = `${(yNorm * 100).toFixed(1)}%`;
+    fish3D.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(2)})`;
     fish3D.classList.toggle('is-jumping', isFishJumping);
     fish3D.classList.toggle('is-rage-mode', isRageMode);
   }
@@ -564,17 +580,17 @@ function updateReelDOM() {
     jumpAlert.hidden = !isFishJumping;
   }
 
-  // 3. 낚싯줄 SVG 실시간 연결선 (1인칭 낚싯대 끝 -> 물고기)
+  // 3. 낚싯줄 SVG 실시간 연결선 (1인칭 낚싯대 끝 -> 2.5D 물고기 좌표)
   const w = reelFxW || 380;
   const h = reelFxH || 280;
   const rodAngleDeg = -12 + (aimX - 50) * 0.42;
   const rodTipX = w * 0.78 + (aimX - 50) * 1.4;
   const rodTipY = h * (isHoldingReel ? 0.56 : 0.48);
   const fishCoordX = (fishX / 100) * w;
-  const fishCoordY = isFishJumping ? h * 0.24 : h * 0.46;
+  const fishCoordY = isFishJumping ? h * (yNorm - 0.18) : h * yNorm;
 
   if (linePath) {
-    const sag = isFishJumping || isLockedOn ? -8 : 28;
+    const sag = isFishJumping || isLockedOn ? -8 : 26;
     const midX = (rodTipX + fishCoordX) / 2;
     const midY = (rodTipY + fishCoordY) / 2 + sag;
     linePath.setAttribute('d', `M ${rodTipX.toFixed(1)} ${rodTipY.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${fishCoordX.toFixed(1)} ${fishCoordY.toFixed(1)}`);
@@ -614,6 +630,7 @@ function finishGame(result) {
   lastRenderedFishState = '';
   reelParticles.length = 0;
   reelShockwaves.length = 0;
+  wakeTrail.length = 0;
 
   if (animFrameId) {
     cancelAnimationFrame(animFrameId);
@@ -637,6 +654,7 @@ function finishGame(result) {
 function initReelFxCanvas() {
   reelParticles.length = 0;
   reelShockwaves.length = 0;
+  wakeTrail.length = 0;
   hitstopTimer = 0;
   speedLineTimer = 0;
   reelElapsed = 0;
@@ -699,54 +717,150 @@ function triggerImpactFx(xNorm, yNorm, color = '#38bdf8') {
   }
 }
 
+const REEL_REGION_PALETTES = {
+  lake: { sky1: '#38bdf8', sky2: '#bae6fd', water1: '#0284c7', water2: '#0c4a6e', grid: 'rgba(224,242,254,0.22)' },
+  river: { sky1: '#34d399', sky2: '#d1fae5', water1: '#059669', water2: '#064e3b', grid: 'rgba(209,250,229,0.22)' },
+  sea: { sky1: '#0284c7', sky2: '#7dd3fc', water1: '#0369a1', water2: '#082f49', grid: 'rgba(186,230,253,0.24)' },
+  abyss: { sky1: '#1e1b4b', sky2: '#312e81', water1: '#0f172a', water2: '#020617', grid: 'rgba(56,189,248,0.2)' },
+  glacier: { sky1: '#bae6fd', sky2: '#f0fdfa', water1: '#0e7490', water2: '#164e63', grid: 'rgba(255,255,255,0.28)' },
+  palace: { sky1: '#be185d', sky2: '#fde68a', water1: '#7e22ce', water2: '#3b0764', grid: 'rgba(253,224,71,0.22)' },
+  nebula: { sky1: '#3b0764', sky2: '#7e22ce', water1: '#1e1b4b', water2: '#09090b', grid: 'rgba(192,132,252,0.26)' },
+  volcano: { sky1: '#450a0a', sky2: '#ea580c', water1: '#991b1b', water2: '#1c1917', grid: 'rgba(251,146,60,0.28)' },
+  timewarp: { sky1: '#312e81', sky2: '#ec4899', water1: '#4c1d95', water2: '#0f172a', grid: 'rgba(244,114,182,0.25)' },
+  sky_ocean: { sky1: '#f59e0b', sky2: '#fef08a', water1: '#0284c7', water2: '#1e3a8a', grid: 'rgba(254,240,138,0.28)' },
+  rift: { sky1: '#4c1d95', sky2: '#06b6d4', water1: '#1e1b4b', water2: '#09090b', grid: 'rgba(34,211,238,0.28)' },
+  horizon: { sky1: '#020617', sky2: '#b45309', water1: '#09090b', water2: '#000000', grid: 'rgba(245,158,11,0.24)' },
+  atlantis: { sky1: '#0f766e', sky2: '#99f6e4', water1: '#115e59', water2: '#042f2e', grid: 'rgba(45,212,191,0.26)' },
+  chronos: { sky1: '#701a75', sky2: '#fbbf24', water1: '#1e293b', water2: '#0f172a', grid: 'rgba(251,191,36,0.24)' },
+  genesis: { sky1: '#fef08a', sky2: '#ffffff', water1: '#38bdf8', water2: '#0369a1', grid: 'rgba(255,255,255,0.34)' },
+  cyberpunk: { sky1: '#090d16', sky2: '#ec4899', water1: '#1e1b4b', water2: '#020617', grid: 'rgba(34,211,238,0.34)' },
+  fairy_forest: { sky1: '#064e3b', sky2: '#a7f3d0', water1: '#047857', water2: '#022c22', grid: 'rgba(167,243,208,0.25)' },
+  void_abyss: { sky1: '#000000', sky2: '#312e81', water1: '#020617', water2: '#000000', grid: 'rgba(129,140,248,0.24)' },
+};
+
 function updateAndRenderReelFx(dt) {
   if (!reelFxCtx) return;
   syncReelFxCanvasSize();
   const ctx = reelFxCtx;
   ctx.clearRect(0, 0, reelFxW, reelFxH);
 
-  // 물고기 이동 물보라 생성
-  if (!isFishJumping && Math.random() < (isRageMode ? 0.75 : 0.4)) {
-    reelParticles.push({
-      x: (fishX / 100) * reelFxW + (Math.random() - 0.5) * 20,
-      y: reelFxH * 0.47,
-      vx: (Math.random() - 0.5) * 60,
-      vy: -55 - Math.random() * 75,
-      r: 1.8 + Math.random() * 2.2,
-      life: 0,
-      maxLife: 0.45,
-      color: isRageMode ? '#fca5a5' : '#bae6fd',
-    });
+  const { yNorm, scale } = getFishDepthMetrics();
+  const fx = (fishX / 100) * reelFxW;
+  const fy = yNorm * reelFxH;
+
+  // 물고기 V자 물살 궤적 & 물보라 생성
+  if (!isFishJumping) {
+    if (Math.random() < 0.65) {
+      wakeTrail.push({ x: fx, y: fy, size: 12 * scale, life: 0, maxLife: 0.65 });
+    }
+    if (Math.random() < (isRageMode ? 0.78 : 0.45)) {
+      reelParticles.push({
+        x: fx + (Math.random() - 0.5) * 20 * scale,
+        y: fy,
+        vx: (Math.random() - 0.5) * 65 * scale,
+        vy: (-55 - Math.random() * 75) * scale,
+        r: (1.8 + Math.random() * 2.2) * scale,
+        life: 0,
+        maxLife: 0.45,
+        color: isRageMode ? '#fca5a5' : '#bae6fd',
+      });
+    }
   }
 
+  drawReelRegionBackdrop(ctx);
   drawPerspectiveWaterGrid(ctx);
+  updateAndDrawWakeTrail(ctx, dt);
   updateAndDrawReelParticles(ctx, dt);
   updateAndDrawShockwaves(ctx, dt);
-  if (isRageMode) drawRageLightning(ctx);
+  if (isRageMode) drawRageLightning(ctx, fx, isFishJumping ? fy - reelFxH * 0.16 : fy);
   if (speedLineTimer > 0) {
     speedLineTimer = Math.max(0, speedLineTimer - dt);
     drawSpeedLines(ctx, speedLineTimer / 0.35);
   }
 }
 
+function drawReelRegionBackdrop(ctx) {
+  const pal = REEL_REGION_PALETTES[state.currentRegion] || REEL_REGION_PALETTES.lake;
+  const horizonY = reelFxH * 0.28;
+  const pan = (aimX - 50) * -0.45;
+
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  skyGrad.addColorStop(0, pal.sky1);
+  skyGrad.addColorStop(1, pal.sky2);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, reelFxW, horizonY);
+
+  // 원경 2.5D 실루엣 (패럴랙스 이동)
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.beginPath();
+  ctx.moveTo(-40, horizonY);
+  for (let x = -40; x <= reelFxW + 40; x += 48) {
+    const h = 14 + Math.abs(Math.sin((x - pan) * 0.025)) * 22;
+    ctx.lineTo(x, horizonY - h);
+  }
+  ctx.lineTo(reelFxW + 40, horizonY);
+  ctx.closePath();
+  ctx.fill();
+
+  const waterGrad = ctx.createLinearGradient(0, horizonY, 0, reelFxH);
+  waterGrad.addColorStop(0, pal.water1);
+  waterGrad.addColorStop(1, pal.water2);
+  ctx.fillStyle = waterGrad;
+  ctx.fillRect(0, horizonY, reelFxW, reelFxH - horizonY);
+}
+
 function drawPerspectiveWaterGrid(ctx) {
-  const horizonY = reelFxH * 0.3;
+  const pal = REEL_REGION_PALETTES[state.currentRegion] || REEL_REGION_PALETTES.lake;
+  const horizonY = reelFxH * 0.28;
+  const vanishX = reelFxW * 0.5 + (aimX - 50) * -1.2;
+
   ctx.save();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
-  ctx.lineWidth = 1;
-  for (let i = 1; i <= 6; i++) {
-    const t = ((i / 6 + reelElapsed * 0.28) % 1);
-    const y = horizonY + Math.pow(t, 1.7) * (reelFxH - horizonY);
-    ctx.globalAlpha = t * 0.45;
+  ctx.strokeStyle = pal.grid;
+  ctx.lineWidth = 1.1;
+
+  // 2.5D 방사형 원근 경선 (소실점에서 카메라로 뻗어나감)
+  for (let i = -5; i <= 5; i++) {
+    ctx.globalAlpha = 0.25;
     ctx.beginPath();
-    for (let x = 0; x <= reelFxW; x += 16) {
-      const wave = Math.sin(x * 0.04 + reelElapsed * 4 + i) * (2 + t * 3);
+    ctx.moveTo(vanishX + i * 24, horizonY);
+    ctx.lineTo(vanishX + i * 115, reelFxH);
+    ctx.stroke();
+  }
+
+  // 다가오는 2.5D 수평 파도선
+  for (let i = 1; i <= 7; i++) {
+    const t = ((i / 7 + reelElapsed * 0.3) % 1);
+    const y = horizonY + Math.pow(t, 1.85) * (reelFxH - horizonY);
+    ctx.globalAlpha = t * 0.55;
+    ctx.beginPath();
+    for (let x = 0; x <= reelFxW; x += 18) {
+      const wave = Math.sin(x * 0.04 + reelElapsed * 4.5 + i) * (1.5 + t * 3.5);
       if (x === 0) ctx.moveTo(x, y + wave);
       else ctx.lineTo(x, y + wave);
     }
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function updateAndDrawWakeTrail(ctx, dt) {
+  for (let i = wakeTrail.length - 1; i >= 0; i--) {
+    const w = wakeTrail[i];
+    w.life += dt;
+    if (w.life >= w.maxLife) {
+      wakeTrail.splice(i, 1);
+      continue;
+    }
+    const prog = w.life / w.maxLife;
+    const radius = w.size * (0.6 + prog * 1.9);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${((1 - prog) * 0.5).toFixed(2)})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(w.x, w.y + prog * 18, radius, radius * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 function updateAndDrawReelParticles(ctx, dt) {
@@ -789,9 +903,7 @@ function updateAndDrawShockwaves(ctx, dt) {
   }
 }
 
-function drawRageLightning(ctx) {
-  const fx = (fishX / 100) * reelFxW;
-  const fy = (isFishJumping ? 0.25 : 0.45) * reelFxH;
+function drawRageLightning(ctx, fx, fy) {
   ctx.save();
   ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
   ctx.lineWidth = 2;

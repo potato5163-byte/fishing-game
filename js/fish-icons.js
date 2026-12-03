@@ -572,33 +572,47 @@ export function getFishSvg(fishId, size = 64, isSilhouette = false) {
   `;
 }
 
-// ⛵ 8단계 선박 전용 고디테일 SVG 벡터 생성기
+// ⛵ 8단계 선박 전용 고디테일 SVG 벡터 생성기 (갑판 위 낚시꾼 포함)
 export function getBoatSvg(boatId = 'wood_raft') {
+  const angler = `
+    <g class="boat-angler">
+      <rect x="64" y="25" width="9" height="13" rx="3" fill="#0f172a"/>
+      <circle cx="68.5" cy="21" r="4.5" fill="#fde68a"/>
+      <path d="M62,19 Q68.5,13 76,19 Z" fill="#f97316"/>
+      <line x1="62" y1="19" x2="77" y2="19" stroke="#ea580c" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M72,29 L82,25" stroke="#fde68a" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  `;
+
   switch (boatId) {
     case 'quantum_mothership':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs><linearGradient id="b_qm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#312e81"/><stop offset="50%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#ec4899"/></linearGradient></defs>
         <ellipse cx="60" cy="54" rx="46" ry="7" fill="rgba(6,182,212,0.35)"/>
+        ${angler}
         <path d="M12,44 L34,28 L88,28 L112,42 L94,50 L26,50 Z" fill="url(#b_qm)" stroke="#e0f2fe" stroke-width="1.5"/>
-        <ellipse cx="62" cy="28" rx="22" ry="9" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5"/>
+        <ellipse cx="62" cy="28" rx="22" ry="9" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5" opacity="0.75"/>
         <circle cx="48" cy="40" r="2.5" fill="#fde047"/><circle cx="62" cy="40" r="2.5" fill="#22d3ee"/><circle cx="76" cy="40" r="2.5" fill="#ec4899"/>
       </svg>`;
     case 'dimension_ark':
     case 'hyperion_mothership':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        ${angler}
         <path d="M10,44 L32,30 L92,30 L114,40 L94,50 L24,50 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-        <path d="M40,30 L52,18 L76,18 L84,30 Z" fill="#0284c7" stroke="#bae6fd" stroke-width="1.2"/>
+        <path d="M40,30 L52,18 L76,18 L84,30 Z" fill="#0284c7" stroke="#bae6fd" stroke-width="1.2" opacity="0.85"/>
         <rect x="18" y="38" width="12" height="5" rx="2" fill="#f97316"/>
         <line x1="36" y1="40" x2="98" y2="40" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 3"/>
       </svg>`;
     case 'hover_craft':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        ${angler}
         <ellipse cx="60" cy="48" rx="44" ry="8" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
-        <path d="M24,42 Q60,22 96,42 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
-        <ellipse cx="60" cy="31" rx="16" ry="7" fill="#38bdf8" opacity="0.85"/>
+        <path d="M24,42 Q60,22 96,42 Z" fill="#334155" stroke="#94a3b8" stroke-width="1.5" opacity="0.85"/>
+        <ellipse cx="60" cy="31" rx="16" ry="7" fill="#38bdf8" opacity="0.75"/>
       </svg>`;
     case 'luxury_yacht':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(14, 3)">${angler}</g>
         <path d="M12,42 L106,42 L94,54 L22,54 Z" fill="#f8fafc" stroke="#eab308" stroke-width="1.8"/>
         <path d="M28,42 L38,26 L78,26 L86,42 Z" fill="#e2e8f0"/>
         <rect x="44" y="30" width="28" height="6" rx="2" fill="#0284c7"/>
@@ -606,12 +620,14 @@ export function getBoatSvg(boatId = 'wood_raft') {
       </svg>`;
     case 'speed_boat':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(-14, 4)">${angler}</g>
         <path d="M16,42 L104,38 L92,52 L22,52 Z" fill="#dc2626" stroke="#f8fafc" stroke-width="1.5"/>
         <polygon points="48,40 62,28 74,40" fill="#bae6fd" stroke="#0f172a" stroke-width="1.2"/>
         <rect x="14" y="38" width="8" height="10" rx="2" fill="#1e293b"/>
       </svg>`;
     case 'fishing_boat':
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(8, 4)">${angler}</g>
         <path d="M18,42 L98,42 L88,54 L26,54 Z" fill="#0284c7" stroke="#f8fafc" stroke-width="1.5"/>
         <rect x="38" y="28" width="24" height="14" rx="2" fill="#f8fafc" stroke="#334155" stroke-width="1.2"/>
         <rect x="44" y="31" width="12" height="6" fill="#38bdf8"/>
@@ -619,6 +635,7 @@ export function getBoatSvg(boatId = 'wood_raft') {
     case 'wood_raft':
     default:
       return `<svg viewBox="0 0 120 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(-8, 6)">${angler}</g>
         <rect x="18" y="42" width="76" height="7" rx="3.5" fill="#92400e" stroke="#451a03" stroke-width="1.2"/>
         <rect x="24" y="47" width="66" height="6" rx="3" fill="#b45309" stroke="#451a03" stroke-width="1.2"/>
         <line x1="36" y1="40" x2="36" y2="54" stroke="#78350f" stroke-width="3"/>

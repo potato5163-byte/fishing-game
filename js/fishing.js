@@ -113,9 +113,9 @@ export function setState(next) {
   // 실시간 낚싯줄 및 파티클 연출 갱신
   updateMainFishingLine(next);
   if (next === FishingState.BITE) {
-    triggerWaterSplash(45, 45, 12);
+    triggerWaterSplash(45, 45, 14);
   } else if (next === FishingState.WAITING) {
-    triggerWaterSplash(45, 45, 6);
+    animateCastFlight();
   }
 
   // 상태 문구 및 메인 버튼 라벨 갱신
@@ -907,6 +907,61 @@ function updateMainFishingLine(state) {
   }
 
   path.setAttribute('d', `M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}`);
+}
+
+let castFlightFrameId = null;
+
+// 🏹 2.5D 포물선 캐스팅 비행 & 수면 착수 연출
+function animateCastFlight() {
+  if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+  const bobber = document.getElementById('fishing-bobber');
+  const path = document.getElementById('fishing-main-line-path');
+  if (!bobber) return;
+
+  if (castFlightFrameId) {
+    cancelAnimationFrame(castFlightFrameId);
+    castFlightFrameId = null;
+  }
+
+  const startTime = performance.now();
+  const durationMs = 360;
+
+  function stepFlight(now) {
+    if (currentState !== FishingState.WAITING) {
+      bobber.style.left = '';
+      bobber.style.top = '';
+      bobber.style.transform = '';
+      return;
+    }
+    const t = Math.min(1, (now - startTime) / durationMs);
+    const arc = Math.sin(t * Math.PI) * 18; // 포물선 최고 높이
+    const curX = 24 + (45 - 24) * t;
+    const curY = 36 + (45 - 36) * t - arc;
+    const scale = 1.35 - 0.35 * t; // 2.5D Z축 원근 축소
+
+    bobber.style.left = `${curX.toFixed(1)}%`;
+    bobber.style.top = `${curY.toFixed(1)}%`;
+    bobber.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+
+    if (path) {
+      const endX = (curX / 100) * 480;
+      const endY = (curY / 100) * 320;
+      path.setAttribute('d', `M 425 65 Q ${(425 + endX) / 2} ${Math.min(65, endY) - 10} ${endX.toFixed(1)} ${endY.toFixed(1)}`);
+    }
+
+    if (t < 1) {
+      castFlightFrameId = requestAnimationFrame(stepFlight);
+    } else {
+      castFlightFrameId = null;
+      bobber.style.left = '';
+      bobber.style.top = '';
+      bobber.style.transform = '';
+      updateMainFishingLine(FishingState.WAITING);
+      triggerWaterSplash(45, 45, 14);
+    }
+  }
+
+  castFlightFrameId = requestAnimationFrame(stepFlight);
 }
 
 // 💦 물방울 스플래시 파티클 연출 (Canvas 물리 파티클 + DOM 폴백)
