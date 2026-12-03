@@ -877,7 +877,7 @@ export function showExpeditionModal() {
                   ? `<button id="btn-claim-expedition" class="btn-primary" style="width: 100%; height: 48px; background: #059669; font-weight: 800; font-size: 15px;">🎁 탐험 보상 수령하기</button>`
                   : `
                     <div style="display: flex; gap: 8px;">
-                      <button id="btn-rush-expedition" class="btn-primary" style="flex: 1; height: 42px; background: #0284c7; font-size: 13px; font-weight: 700;">⚡ 빠른 귀환 (10,000G)</button>
+                      <button id="btn-rush-expedition" class="btn-primary" style="flex: 1; height: 42px; background: #0284c7; font-size: 13px; font-weight: 700;">⚡ 빠른 귀환 (${formatGold(10000 * (exp.mult || 1))}G)</button>
                       <button id="btn-cancel-expedition" class="btn-secondary" style="flex: 1; height: 42px; font-size: 13px;">원정 철수</button>
                     </div>
                   `
@@ -956,9 +956,9 @@ export function showExpeditionModal() {
 
   // 빠른 귀환 버튼
   document.getElementById('btn-rush-expedition')?.addEventListener('click', () => {
-    const rushCost = 10000;
+    const rushCost = 10000 * (state.expeditionData?.mult || 1);
     if (state.gold < rushCost) {
-      showToast('빠른 귀환 연료비(10,000G)가 부족합니다.');
+      showToast(`빠른 귀환 연료비(${formatGold(rushCost)}G)가 부족합니다.`);
       return;
     }
     state.gold -= rushCost;

@@ -493,15 +493,15 @@ function updatePhysics(dt) {
   // 8. 록온 판정 및 진행도 증감
   const runeBonuses = getRodRuneBonuses(state.equippedRod);
   const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
-  // 낚싯대 조준 반경 너비 (상한 65로 후반 자동 클리어 방지)
+  // 낚싯대 조준 반경 너비 (강화/룬 체감 유지 + 상한 72)
   const rawRodWidth = ((currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8)) * (1 + runeZone);
-  const rodWidth = Math.min(65, rawRodWidth);
+  const rodWidth = Math.min(72, rawRodWidth);
   const halfWidth = rodWidth / 2;
   const isLockedOn = Math.abs(fishX - aimX) <= halfWidth;
 
   const runeReelPower = runeBonuses ? runeBonuses.reelPower : 0;
   const rawReelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05) * (1 + runeReelPower);
-  const reelMult = Math.min(4.5, rawReelMult);
+  const reelMult = Math.min(6.0, rawReelMult);
 
   if (isLockedOn) {
     // 록온 상태: 물고기를 당겨옴!

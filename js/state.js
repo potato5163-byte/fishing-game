@@ -624,19 +624,13 @@ export function sellFishFromAquarium(aquariumId) {
   return { ok: true, fish, price: sellPrice };
 }
 
-// 수족관 관람료(방치 수익) 계산 및 수령
-export function collectAquariumRevenue() {
-  if (!state.aquarium || state.aquarium.length === 0) {
-    return 0;
-  }
-
+// 수족관 관람료(방치 수익) 계산 공통 헬퍼
+function calculateAquariumPendingGold() {
+  if (!state.aquarium || state.aquarium.length === 0) return 0;
   const now = Date.now();
   const lastTime = state.aquariumLastCollectedAt || now;
   const elapsedSec = Math.max(0, Math.floor((now - lastTime) / 1000));
-  state.aquariumLastCollectedAt = now;
 
-  // 물고기 1마리당 등급에 따른 초당 수익 계산
-  // common: 1G/min, rare: 3G/min, epic: 10G/min, legendary: 30G/min, mythic: 100G/min
   const rarityPerMinute = {
     common: 1,
     rare: 3,
@@ -648,10 +642,19 @@ export function collectAquariumRevenue() {
   let goldPerSec = 0;
   state.aquarium.forEach((f) => {
     const rate = rarityPerMinute[f.rarity] || 1;
-    goldPerSec += rate / 60;
+    const priceBonusPerSec = (f.price || 0) * 0.0005 / 60;
+    goldPerSec += rate / 60 + priceBonusPerSec;
   });
 
-  const totalGold = Math.min(100000, Math.floor(goldPerSec * elapsedSec)); // 최대 10만G 상한
+  const { boostMultiplier, maxLimit } = getAquariumDecorBoost();
+  const total = Math.floor(goldPerSec * elapsedSec * boostMultiplier);
+  return Math.min(maxLimit, total);
+}
+
+// 수족관 관람료(방치 수익) 수령
+export function collectAquariumRevenue() {
+  const totalGold = calculateAquariumPendingGold();
+  state.aquariumLastCollectedAt = Date.now();
   if (totalGold > 0) {
     state.gold += totalGold;
     state.stats.totalEarned = (state.stats.totalEarned || 0) + totalGold;
@@ -678,28 +681,7 @@ export function getAquariumDecorBoost() {
 }
 
 export function getAquariumPendingGold() {
-  if (!state.aquarium || state.aquarium.length === 0) return 0;
-  const now = Date.now();
-  const lastTime = state.aquariumLastCollectedAt || now;
-  const elapsedSec = Math.max(0, Math.floor((now - lastTime) / 1000));
-
-  const rarityPerMinute = {
-    common: 1,
-    rare: 3,
-    epic: 10,
-    legendary: 30,
-    mythic: 100,
-  };
-
-  let goldPerSec = 0;
-  state.aquarium.forEach((f) => {
-    const rate = rarityPerMinute[f.rarity] || 1;
-    goldPerSec += rate / 60;
-  });
-
-  const { boostMultiplier, maxLimit } = getAquariumDecorBoost();
-  const total = Math.floor(goldPerSec * elapsedSec * boostMultiplier);
-  return Math.min(maxLimit, total);
+  return calculateAquariumPendingGold();
 }
 
 export function buyAquariumDecor(decorId) {
@@ -810,7 +792,10 @@ export function claimRegionReward(regionId) {
   }
 
   state.claimedRegionRewards.push(regionId);
-  const totalGoldReward = region.completeReward + lotteryReward.gold;
+  const regionIdx = Math.max(0, REGIONS.findIndex((r) => r.id === regionId));
+  const lotteryScale = [1, 2, 4, 8, 16, 32, 60, 120, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000][regionIdx] || 1;
+  const scaledLotteryGold = Math.round(lotteryReward.gold * lotteryScale);
+  const totalGoldReward = region.completeReward + scaledLotteryGold;
   state.gold += totalGoldReward;
   state.stats.totalEarned = (state.stats.totalEarned || 0) + totalGoldReward;
 
@@ -825,7 +810,7 @@ export function claimRegionReward(regionId) {
   return {
     regionName: region.name,
     baseGold: region.completeReward,
-    lottery: lotteryReward,
+    lottery: { ...lotteryReward, gold: scaledLotteryGold },
     totalGold: totalGoldReward,
   };
 }
