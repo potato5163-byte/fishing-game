@@ -576,11 +576,11 @@ export const HIDDEN_FISH = [
 
 // 🌀 1. 차원 소용돌이 포탈 보스 (상위 맵 전용 거대 레이드 보스)
 export const VORTEX_BOSSES = [
-  { id: 'boss_kraken', name: '🦑 심연의 절대공포 크라켄', emoji: '🐙', region: 'abyss', hp: 300, dist: 90, rewardGold: 80000, desc: '심연 협곡을 뒤흔드는 고대 거대 촉수의 괴수' },
-  { id: 'boss_dragon_god', name: '🐉 신화의 흑룡신', emoji: '🐲', region: 'palace', hp: 450, dist: 120, rewardGold: 200000, desc: '용궁 옥좌를 지키는 전설의 흑룡신' },
-  { id: 'boss_star_eater', name: '🪐 은하 포식자 레비아탄', emoji: '🌌', region: 'nebula', hp: 600, dist: 150, rewardGold: 500000, desc: '성운의 별빛을 집어삼키는 우주의 지배자' },
-  { id: 'boss_chronos', name: '⏳ 시공간의 파괴자 크로노스', emoji: '⌛', region: 'timewarp', hp: 800, dist: 180, rewardGold: 1200000, desc: '과거와 미래의 시간을 붕괴시키는 차원의 지배체' },
-  { id: 'boss_genesis_titan', name: '👑 창세의 천상 티탄', emoji: '🔱', region: 'sky_ocean', hp: 1000, dist: 220, rewardGold: 3000000, desc: '천상 유원지 가장 높은 옥좌의 궁극 거신' },
+  { id: 'boss_kraken', name: '🦑 심연의 절대공포 크라켄', emoji: '🐙', region: 'abyss', hp: 300, dist: 90, summonCost: 8000, rewardGold: 25000, bossTier: 1, desc: '심연 협곡을 뒤흔드는 고대 거대 촉수의 괴수' },
+  { id: 'boss_dragon_god', name: '🐉 신화의 흑룡신', emoji: '🐲', region: 'palace', hp: 450, dist: 120, summonCost: 30000, rewardGold: 100000, bossTier: 2, desc: '용궁 옥좌를 지키는 전설의 흑룡신' },
+  { id: 'boss_star_eater', name: '🪐 은하 포식자 레비아탄', emoji: '🌌', region: 'nebula', hp: 600, dist: 150, summonCost: 100000, rewardGold: 350000, bossTier: 3, desc: '성운의 별빛을 집어삼키는 우주의 지배자' },
+  { id: 'boss_chronos', name: '⏳ 시공간의 파괴자 크로노스', emoji: '⌛', region: 'timewarp', hp: 800, dist: 180, summonCost: 400000, rewardGold: 1400000, bossTier: 4, desc: '과거와 미래의 시간을 붕괴시키는 차원의 지배체' },
+  { id: 'boss_genesis_titan', name: '👑 창세의 천상 티탄', emoji: '🔱', region: 'sky_ocean', hp: 1000, dist: 220, summonCost: 1200000, rewardGold: 4000000, bossTier: 5, desc: '천상 유원지 가장 높은 옥좌의 궁극 거신' },
 ];
 
 // 🔬 3. 생체 연구소 돌연변이 100종 도감 (실패작 1종 포함)

@@ -36,7 +36,7 @@ export function showVortexBossModal() {
           <div>
             ${
               isUnlocked
-                ? `<button class="btn-primary btn-vortex-summon" data-boss-id="${boss.id}" style="height: 36px; padding: 0 14px; font-size: 13px; background: #7c3aed; color: #fff;">소환 (20,000G)</button>`
+                ? `<button class="btn-primary btn-vortex-summon" data-boss-id="${boss.id}" style="height: 36px; padding: 0 14px; font-size: 13px; background: #7c3aed; color: #fff;">소환 (${formatGold(boss.summonCost || 20000)}G)</button>`
                 : `<span style="font-size: 12px; color: #94a3b8; font-weight: 700;">해당 지역 미해금</span>`
             }
           </div>
@@ -80,9 +80,9 @@ function summonVortexBoss(bossId) {
   const boss = VORTEX_BOSSES.find((b) => b.id === bossId);
   if (!boss) return;
 
-  const cost = 20000;
+  const cost = boss.summonCost || 20000;
   if (state.gold < cost) {
-    showToast('보스를 소환하기 위한 차원 에너지(20,000G)가 부족합니다.');
+    showToast(`보스를 소환하기 위한 차원 에너지(${formatGold(cost)}G)가 부족합니다.`);
     return;
   }
 
@@ -96,7 +96,7 @@ function summonVortexBoss(bossId) {
   showToast(`🌀 [경고] ${boss.name}이(가) 차원 소용돌이를 뚫고 출현했습니다!`);
   playSound('bite');
 
-  // 보스 릴 파이팅 오브젝트 생성
+  // 보스 릴 파이팅 오브젝트 생성 (극악 보스 전용 스탯 전달)
   const bossFishObj = {
     id: boss.id,
     name: boss.name,
@@ -106,6 +106,8 @@ function summonVortexBoss(bossId) {
     price: boss.rewardGold,
     difficulty: 5,
     isBoss: true,
+    bossHp: boss.hp || 300,
+    bossTier: boss.bossTier || 1,
   };
 
   // 릴 배틀 돌입

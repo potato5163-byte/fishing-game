@@ -252,22 +252,26 @@ export function startReelGame(fish, equippedRodId, onFinish) {
   fishTargetX = 50;
   fishTurnTimer = 1.0;
 
-  // 물고기 속도 밸런스 (초반 완만 ~ 후반 긴장감 유지)
+  // 물고기 속도 밸런스 (보스일 경우 극악의 초고속 기동)
   const diff = fish.difficulty || 1;
-  fishSpeed = 35 + diff * 13;
+  const isBoss = Boolean(fish.isBoss);
+  const bossTier = fish.bossTier || 1;
+  fishSpeed = isBoss ? (58 + bossTier * 13) : (35 + diff * 13);
 
   isFishJumping = false;
   jumpTimer = 0;
-  // 점프 판정 시간: 기본 1.17초 ~ 최소 0.8초
-  jumpWindowTime = Math.max(0.8, 1.25 - (diff * 0.08) + (enhanceBonus * 0.04));
-  nextJumpCooldown = 2.0 + Math.random() * 2.0;
+  // 점프 판정 시간 (보스는 0.65초로 매우 촉박)
+  jumpWindowTime = isBoss
+    ? Math.max(0.55, 0.72 - (bossTier * 0.03) + (enhanceBonus * 0.02))
+    : Math.max(0.8, 1.25 - (diff * 0.08) + (enhanceBonus * 0.04));
+  nextJumpCooldown = isBoss ? (1.4 + Math.random() * 1.4) : (2.0 + Math.random() * 2.0);
 
   isStunned = false;
   stunTimer = 0;
   isRageMode = false;
 
-  progress = 25; // 시작 진행도 25%
-  let timeLimit = Math.max(20, 28 - diff * 1.5); // 20.5초~26.5초
+  progress = isBoss ? 15 : 25; // 보스는 15%부터 시작
+  let timeLimit = isBoss ? 28 : Math.max(20, 28 - diff * 1.5); // 보스전 28초 제한
   if (state.specialItems && state.specialItems.hourglass_time > 0) {
     timeLimit += 15;
   }
@@ -439,10 +443,11 @@ function updatePhysics(dt) {
     } else {
       jumpTimer -= dt;
       if (jumpTimer <= 0) {
-        // 점프 기회 놓침 (바늘털이 발생: 진행도 -12%)
+        // 점프 기회 놓침 (보스는 바늘털이 -18%, 일반은 -12%)
         isFishJumping = false;
-        nextJumpCooldown = 2.5 + Math.random() * 2.0;
-        progress = clamp(progress - 12, 0, 100);
+        const isBoss = Boolean(currentFish.isBoss);
+        nextJumpCooldown = isBoss ? (1.6 + Math.random() * 1.4) : (2.5 + Math.random() * 2.0);
+        progress = clamp(progress - (isBoss ? 18 : 12), 0, 100);
         playSound('qte_fail');
 
         const app = document.getElementById('app');
@@ -457,9 +462,10 @@ function updatePhysics(dt) {
 
   // 7. 물고기 폭주(RAGE) 및 좌우 이동 물리
   if (!isStunned) {
-    // 영웅/전설/신화 물고기는 진행도 60% 이상(남은 거리 40% 이하)일 때 결사 항전 폭주(RAGE)!
+    const isBoss = Boolean(currentFish.isBoss);
+    const rageThreshold = isBoss ? 45 : 60;
     const isHighRarity = ['epic', 'legendary', 'mythic'].includes(currentFish.rarity);
-    if (isHighRarity && progress >= 60 && !isRageMode) {
+    if ((isHighRarity || isBoss) && progress >= rageThreshold && !isRageMode) {
       isRageMode = true;
       playSound('qte_prompt');
       const app = document.getElementById('app');
@@ -473,13 +479,16 @@ function updatePhysics(dt) {
     fishTurnTimer -= dt;
     if (fishTurnTimer <= 0) {
       fishTargetX = 15 + Math.random() * 70;
-      fishTurnTimer = isRageMode ? (0.4 + Math.random() * 0.6) : (0.8 + Math.random() * 1.0);
+      fishTurnTimer = isBoss
+        ? (isRageMode ? (0.28 + Math.random() * 0.35) : (0.45 + Math.random() * 0.55))
+        : (isRageMode ? (0.4 + Math.random() * 0.6) : (0.8 + Math.random() * 1.0));
     }
 
     const dist = fishTargetX - fishX;
     const runeBonuses = getRodRuneBonuses(state.equippedRod);
     const slowRate = runeBonuses ? runeBonuses.fishSlow : 0;
-    const baseSpeed = isRageMode ? fishSpeed * 1.35 : fishSpeed;
+    const rageMult = isBoss ? 1.45 : 1.35;
+    const baseSpeed = isRageMode ? fishSpeed * rageMult : fishSpeed;
     const currentSpeed = baseSpeed * Math.max(0.4, (1 - slowRate));
     const step = currentSpeed * dt;
     if (Math.abs(dist) <= step) {
@@ -493,23 +502,27 @@ function updatePhysics(dt) {
   // 8. 록온 판정 및 진행도 증감
   const runeBonuses = getRodRuneBonuses(state.equippedRod);
   const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
-  // 낚싯대 조준 반경 너비 (강화/룬 체감 유지 + 상한 72)
+  // 낚싯대 조준 반경 너비 (강화/룬 체감 유지 + 상한 72, 보스전은 조준각 25% 축소)
+  const isBoss = Boolean(currentFish.isBoss);
   const rawRodWidth = ((currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8)) * (1 + runeZone);
-  const rodWidth = Math.min(72, rawRodWidth);
+  const rodWidth = Math.min(72, rawRodWidth) * (isBoss ? 0.75 : 1.0);
   const halfWidth = rodWidth / 2;
   const isLockedOn = Math.abs(fishX - aimX) <= halfWidth;
 
   const runeReelPower = runeBonuses ? runeBonuses.reelPower : 0;
   const rawReelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05) * (1 + runeReelPower);
-  const reelMult = Math.min(6.0, rawReelMult);
+  // 보스 HP(300~1000)에 비례해 묵직한 저항감 부여
+  const bossResist = isBoss ? clamp(260 / (currentFish.bossHp || 300), 0.32, 0.85) : 1.0;
+  const reelMult = Math.min(6.0, rawReelMult) * bossResist;
 
   if (isLockedOn) {
     // 록온 상태: 물고기를 당겨옴!
     const stunBonus = isStunned ? 1.6 : 1.0;
     progress += 10.5 * reelMult * stunBonus * dt;
   } else {
-    // 조준 이탈 패널티 (초반 완화 ~ 후반 긴장감)
-    const lossSpeed = isStunned ? 1.5 : (8.0 + (currentFish.difficulty || 1) * 2.2);
+    // 조준 이탈 패널티 (보스전은 1.45배 빠른 역주행)
+    const baseLoss = isStunned ? 1.5 : (8.0 + (currentFish.difficulty || 1) * 2.2);
+    const lossSpeed = isBoss && !isStunned ? baseLoss * 1.45 : baseLoss;
     progress -= lossSpeed * dt;
   }
   progress = clamp(progress, 0, 100);
