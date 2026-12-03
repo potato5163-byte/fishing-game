@@ -3107,3 +3107,30 @@
   from { opacity: 1; }
   to { opacity: 0; }
 }
+
+/* 배 위 조수 펫 비주얼 */
+.fishing-pet-visual {
+  position: absolute;
+  left: 11%;
+  top: 29%;
+  font-size: 22px;
+  pointer-events: none;
+  z-index: 5;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+  animation: pet-cheer-bob 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes pet-cheer-bob {
+  0% { transform: translateY(0px) rotate(-4deg); }
+  100% { transform: translateY(-5px) rotate(4deg); }
+}
+
+/* 릴 파이팅 물고기 꼬리 유영 생동감 강화 */
+.fish-vector-svg {
+  animation: svg-swim-wiggle 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes svg-swim-wiggle {
+  0% { transform: scaleX(1) skewY(-2deg); }
+  100% { transform: scaleX(0.95) skewY(2deg); }
+}

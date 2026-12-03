@@ -1183,6 +1183,7 @@ export function updateFishingIndicators() {
   const rodEl = document.getElementById('fishing-rod-indicator');
   const baitSelect = document.getElementById('fishing-bait-select');
   const boatVisual = document.getElementById('fishing-boat-visual');
+  const petVisual = document.getElementById('fishing-pet-visual');
   const rodVisual = document.getElementById('fishing-rod-visual');
 
   if (rodEl) {
@@ -1195,6 +1196,18 @@ export function updateFishingIndicators() {
 
   if (boatVisual) {
     boatVisual.innerHTML = getBoatSvg(state.equippedBoat || 'wood_raft');
+  }
+
+  if (petVisual) {
+    const petBonus = getPetBonus();
+    if (petBonus && petBonus.pet) {
+      petVisual.hidden = false;
+      petVisual.textContent = petBonus.pet.emoji;
+      petVisual.title = `${petBonus.pet.name} (Lv.${petBonus.level})`;
+    } else {
+      petVisual.hidden = true;
+      petVisual.textContent = '';
+    }
   }
 
   if (rodVisual && typeof rodVisual.querySelectorAll === 'function') {
@@ -1278,6 +1291,7 @@ export function startDroneAutoFishing() {
   }
 
   showToast('🛸 자동 낚시 드론이 수면 위로 출격했습니다! (자동 수확 시작)');
+  if (typeof window !== 'undefined') window.__isDroneActive = true;
   createDroneHud();
 
   droneTimerId = setInterval(() => {
@@ -1290,6 +1304,7 @@ export function stopDroneAutoFishing(reason = '') {
     clearInterval(droneTimerId);
     droneTimerId = null;
   }
+  if (typeof window !== 'undefined') window.__isDroneActive = false;
   removeDroneHud();
   if (reason) {
     showToast(reason);

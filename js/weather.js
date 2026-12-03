@@ -262,12 +262,77 @@ function renderEnvironment() {
   const ctx = envCtx;
   ctx.clearRect(0, 0, envWidth, envHeight);
   drawSkyCelestials(ctx);
+  drawPatrolDrone(ctx);
   drawGodRays(ctx);
+  drawWaterReflections(ctx);
   drawSwimmingFish(ctx);
   drawWaveSurface(ctx);
   drawRipples(ctx);
   drawWeatherParticles(ctx);
   drawSplashDrops(ctx);
+}
+
+function drawPatrolDrone(ctx) {
+  if (typeof window === 'undefined' || !window.__isDroneActive) return;
+  const dx = envWidth * (0.5 + Math.sin(elapsedSec * 1.1) * 0.28);
+  const dy = envHeight * 0.16 + Math.sin(elapsedSec * 3.2) * 3;
+
+  ctx.save();
+  // 수면을 향한 소나 스캔 레이저 빔
+  const beamGrad = ctx.createLinearGradient(dx, dy + 6, dx, envHeight * WATERLINE_RATIO);
+  beamGrad.addColorStop(0, 'rgba(34, 211, 238, 0.45)');
+  beamGrad.addColorStop(1, 'rgba(34, 211, 238, 0.04)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(dx - 4, dy + 6);
+  ctx.lineTo(dx + 4, dy + 6);
+  ctx.lineTo(dx + 28, envHeight * WATERLINE_RATIO);
+  ctx.lineTo(dx - 28, envHeight * WATERLINE_RATIO);
+  ctx.closePath();
+  ctx.fill();
+
+  // 드론 동체 & 로터
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.ellipse(dx, dy, 12, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  const rotorW = 6 + Math.abs(Math.sin(elapsedSec * 28)) * 5;
+  ctx.strokeStyle = '#bae6fd';
+  ctx.beginPath();
+  ctx.moveTo(dx - 11 - rotorW, dy - 4);
+  ctx.lineTo(dx - 11 + rotorW, dy - 4);
+  ctx.moveTo(dx + 11 - rotorW, dy - 4);
+  ctx.lineTo(dx + 11 + rotorW, dy - 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawWaterReflections(ctx) {
+  const waterY = envHeight * WATERLINE_RATIO;
+  ctx.save();
+  // 배 수면 거울 반사
+  const boatX = envWidth * 0.17;
+  for (let i = 0; i < 4; i++) {
+    const wy = waterY + 8 + i * 6;
+    const waveOffset = Math.sin(elapsedSec * 3 + i * 1.1) * 4;
+    ctx.fillStyle = `rgba(15, 23, 42, ${(0.18 - i * 0.035).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(boatX + waveOffset, wy, 36 - i * 6, 2.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // 찌 수면 반사 (낚시 중일 때)
+  if (state.isFishingActive) {
+    const bobX = envWidth * 0.45 + Math.sin(elapsedSec * 4) * 2;
+    ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(bobX, waterY + 10, 6, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawSkyCelestials(ctx) {

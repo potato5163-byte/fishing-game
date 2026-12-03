@@ -270,7 +270,66 @@ function showDailyQuestModal() {
   }
 }
 
+function showContentHubModal() {
+  const modalRoot = document.getElementById('modal-root');
+  if (!modalRoot) return;
+
+  const items = [
+    { id: 'hub-drone', icon: '🛸', name: '자동 드론', desc: '어군 레이더 & 오토 낚시', bg: '#cffafe', color: '#0891b2', fn: showDroneModal },
+    { id: 'hub-pet', icon: '🐾', name: '조수 펫', desc: '동반 펫 육성 & 스킬', bg: '#fef3c7', color: '#b45309', fn: showPetModal },
+    { id: 'hub-enchant', icon: '🔮', name: '룬 각인', desc: '낚싯대 마법 룬 장착', bg: '#fae8ff', color: '#a21caf', fn: showEnchantModal },
+    { id: 'hub-fusion', icon: '🧬', name: '생체 융합', desc: '돌연변이 유전자 합성', bg: '#dcfce7', color: '#15803d', fn: showBioFusionModal },
+    { id: 'hub-vortex', icon: '🌀', name: '보스 레이드', desc: '차원 소용돌이 결전', bg: '#ede9fe', color: '#6d28d9', fn: showVortexBossModal },
+    { id: 'hub-tournament', icon: '⚔️', name: '대어 대회', desc: '실시간 3분 토너먼트', bg: '#fee2e2', color: '#b91c1c', fn: showTournamentModal },
+    { id: 'hub-expedition', icon: '🚢', name: '원정 탐험', desc: '먼바다 어선 파견', bg: '#e0f2fe', color: '#0369a1', fn: showExpeditionModal },
+    { id: 'hub-salvage', icon: '🏗️', name: '침몰선 인양', desc: '심해 보물 크레인', bg: '#ffedd5', color: '#c2410c', fn: showSalvageCraneModal },
+    { id: 'hub-slot', icon: '🎰', name: '슬롯머신', desc: '777 황금 잭팟 도전', bg: '#fce7f3', color: '#be185d', fn: showSlotMachineModal },
+    { id: 'hub-titles', icon: '👑', name: '명예 칭호', desc: '업적 칭호 & 패시브', bg: '#fef08a', color: '#a16207', fn: showTitleModal },
+    { id: 'hub-ranking', icon: '🏆', name: '명예의 전당', desc: '어부 랭킹 순위', bg: '#e0e7ff', color: '#4338ca', fn: showRankingModal },
+    { id: 'hub-quest', icon: '📜', name: '일일 의뢰', desc: '데일리 미션 보상', bg: '#ecfccb', color: '#4d7c0f', fn: showDailyQuestModal },
+  ];
+
+  modalRoot.innerHTML = `
+    <div class="modal-scrim" id="hub-modal-scrim">
+      <div class="modal-content color-block block-cream" style="max-height: 85vh; overflow-y: auto; max-width: 440px; padding: 20px 16px;">
+        <div class="color-block-header">
+          <div class="t-eyebrow">CONTENT HUB</div>
+          <button id="btn-close-hub" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
+        </div>
+        <div class="t-headline" style="color: #0f172a; font-size: 20px;">🧭 컨텐츠 허브</div>
+        <div class="t-subhead">원하는 특수 컨텐츠를 선택해 바로 이동하세요!</div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;">
+          ${items.map((it) => `
+            <button id="${it.id}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 6px; border-radius: var(--radius-md); background: ${it.bg}; border: 1.5px solid rgba(0,0,0,0.08); cursor: pointer; text-align: center;">
+              <span style="font-size: 24px;">${it.icon}</span>
+              <span style="font-size: 12px; font-weight: 800; color: ${it.color};">${it.name}</span>
+              <span style="font-size: 10px; color: #475569; line-height: 1.2;">${it.desc}</span>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-close-hub')?.addEventListener('click', () => { modalRoot.innerHTML = ''; });
+  document.getElementById('hub-modal-scrim')?.addEventListener('click', (e) => {
+    if (e.target.id === 'hub-modal-scrim') modalRoot.innerHTML = '';
+  });
+  items.forEach((it) => {
+    document.getElementById(it.id)?.addEventListener('click', () => {
+      modalRoot.innerHTML = '';
+      it.fn();
+    });
+  });
+}
+
 function initSettings() {
+  const btnContentHub = document.getElementById('btn-content-hub');
+  if (btnContentHub) {
+    btnContentHub.addEventListener('click', showContentHubModal);
+  }
+
   const btnVortex = document.getElementById('btn-vortex');
   if (btnVortex) {
     btnVortex.addEventListener('click', showVortexBossModal);

@@ -56,7 +56,9 @@ export function renderCollection() {
           </button>
         </div>
       </div>
-      <div class="aquarium-tank" id="aquarium-tank" style="background: ${currentTheme.bg}; position: relative; overflow: hidden; min-height: 180px;">
+      <div class="aquarium-tank" id="aquarium-tank" style="background: ${currentTheme.bg}; position: relative; overflow: hidden; min-height: 200px;">
+        <!-- 실시간 60fps Canvas 2D 수조 빛줄기·기포·모래바닥·수초 레이어 -->
+        <canvas id="aquarium-live-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></canvas>
         <!-- 기본 수조 식물 데코 -->
         <div class="aquarium-seaweed seaweed-1">🌿</div>
         <div class="aquarium-seaweed seaweed-2">🪸</div>
@@ -143,11 +145,15 @@ export function renderCollection() {
   // 수족관 물고기 클릭 시 액션 모달 (판매 또는 방생)
   const swimFishList = screen.querySelectorAll('.aquarium-swimming-fish');
   swimFishList.forEach((el) => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
       const aqId = el.dataset.aqId;
       showAquariumFishActionModal(aqId);
     });
   });
+
+  // 실시간 수족관 Canvas 2D 엔진 가동
+  initAquariumLiveCanvas();
 
   // 확률표 모달 버튼 이벤트
   const btnRates = document.getElementById('btn-show-rates');
@@ -1102,4 +1108,147 @@ function showAquariumDecorModal() {
       }
     });
   });
+}
+
+// ========================================================
+// 🐠 실시간 60fps Canvas 2D 수족관 어항 엔진
+// ========================================================
+let aqAnimId = null;
+const aqBubbles = [];
+
+function initAquariumLiveCanvas() {
+  if (aqAnimId) {
+    cancelAnimationFrame(aqAnimId);
+    aqAnimId = null;
+  }
+
+  const tank = document.getElementById('aquarium-tank');
+  const canvas = document.getElementById('aquarium-live-canvas');
+  if (!tank || !canvas || typeof canvas.getContext !== 'function') return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  aqBubbles.length = 0;
+  for (let i = 0; i < 16; i++) {
+    aqBubbles.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.5 + Math.random() * 3,
+      speed: 0.08 + Math.random() * 0.14,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  // 수조 터치 시 기포 생성 인터랙션
+  tank.addEventListener('click', (e) => {
+    const rect = tank.getBoundingClientRect();
+    const rx = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const ry = (e.clientY - rect.top) / Math.max(1, rect.height);
+    for (let i = 0; i < 6; i++) {
+      aqBubbles.push({
+        x: rx + (Math.random() - 0.5) * 0.08,
+        y: ry + (Math.random() - 0.5) * 0.06,
+        r: 2 + Math.random() * 3.5,
+        speed: 0.16 + Math.random() * 0.14,
+        phase: Math.random() * Math.PI * 2,
+        temp: true,
+      });
+    }
+    if (aqBubbles.length > 48) aqBubbles.splice(16, aqBubbles.length - 48);
+  });
+
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function stepAquarium(now) {
+    if (!document.getElementById('aquarium-live-canvas')) {
+      aqAnimId = null;
+      return;
+    }
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    elapsed += dt;
+
+    if (state.activeTab === 'collection') {
+      const rect = tank.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(rect.width * dpr);
+        const targetH = Math.round(rect.height * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        renderAquariumScene(ctx, rect.width, rect.height, dt, elapsed);
+      }
+    }
+    aqAnimId = requestAnimationFrame(stepAquarium);
+  }
+
+  aqAnimId = requestAnimationFrame(stepAquarium);
+}
+
+function renderAquariumScene(ctx, w, h, dt, elapsed) {
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. 수중 빛줄기 (God Rays)
+  for (let i = 0; i < 4; i++) {
+    const bx = w * (0.15 + i * 0.24) + Math.sin(elapsed * 0.6 + i) * 14;
+    const grad = ctx.createLinearGradient(bx, 0, bx - 25, h);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bx - 12, 0);
+    ctx.lineTo(bx + 16, 0);
+    ctx.lineTo(bx - 14, h);
+    ctx.lineTo(bx - 52, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // 2. 바닥 모래 언덕 & 일렁이는 수초
+  ctx.fillStyle = 'rgba(245, 222, 179, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.quadraticCurveTo(w * 0.3, h - 22, w * 0.6, h - 10);
+  ctx.quadraticCurveTo(w * 0.85, h - 2, w, h - 16);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(74, 222, 128, 0.35)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (let s = 0; s < 5; s++) {
+    const sx = w * (0.1 + s * 0.2);
+    const sway = Math.sin(elapsed * 2 + s) * 8;
+    ctx.beginPath();
+    ctx.moveTo(sx, h);
+    ctx.quadraticCurveTo(sx + sway, h - 24, sx + sway * 1.4, h - 42 - (s % 2) * 12);
+    ctx.stroke();
+  }
+
+  // 3. 물리 기포 (Bubbles)
+  for (let i = aqBubbles.length - 1; i >= 0; i--) {
+    const b = aqBubbles[i];
+    b.y -= b.speed * dt;
+    b.x += Math.sin(elapsed * 3 + b.phase) * 0.0008;
+    if (b.y < -0.05) {
+      if (b.temp) {
+        aqBubbles.splice(i, 1);
+        continue;
+      }
+      b.y = 1.02;
+      b.x = Math.random();
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(b.x * w, b.y * h, b.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 }

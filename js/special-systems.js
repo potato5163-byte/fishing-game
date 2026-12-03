@@ -13,7 +13,7 @@ import { startReelGame } from './reel.js';
 import { playSound } from './sound.js';
 import { getFishMeta, formatGold, randomRange, randomChoice } from './utils.js';
 import { getFishSvg } from './fish-icons.js';
-import { startDroneAutoFishing, stopDroneAutoFishing, isDroneAutoActive } from './fishing.js';
+import { startDroneAutoFishing, stopDroneAutoFishing, isDroneAutoActive, updateFishingIndicators } from './fishing.js';
 
 // ========================================================
 // 1. 🌀 차원 소용돌이 포탈 보스 시스템
@@ -1346,6 +1346,7 @@ export function showPetModal() {
       } else {
         playSound('catch');
         showToast(`🐾 [${res.pet.name}]을(를) 입양했습니다! 낚시에 동행합니다.`);
+        updateFishingIndicators();
         showPetModal();
       }
     });
@@ -1356,6 +1357,7 @@ export function showPetModal() {
     btn.addEventListener('click', () => {
       const petId = btn.dataset.petId;
       equipPet(petId);
+      updateFishingIndicators();
       showPetModal();
     });
   });

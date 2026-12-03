@@ -769,6 +769,7 @@ function updateAndRenderReelFx(dt) {
 
   drawReelRegionBackdrop(ctx);
   drawPerspectiveWaterGrid(ctx);
+  drawFishWaterReflection(ctx, fx, fy, scale);
   updateAndDrawWakeTrail(ctx, dt);
   updateAndDrawReelParticles(ctx, dt);
   updateAndDrawShockwaves(ctx, dt);
@@ -840,6 +841,16 @@ function drawPerspectiveWaterGrid(ctx) {
     }
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+function drawFishWaterReflection(ctx, fx, fy, scale) {
+  ctx.save();
+  const shimmer = Math.sin(reelElapsed * 7) * 3;
+  ctx.fillStyle = isRageMode ? 'rgba(239, 68, 68, 0.22)' : 'rgba(15, 23, 42, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(fx + shimmer, fy + 18 * scale, 22 * scale, 6 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
