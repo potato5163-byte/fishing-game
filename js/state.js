@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -56,6 +56,9 @@ export function createNewState() {
     rankingCompetitors: [], // 친구 및 타 유저 랭킹 프로필 목록
     equippedBoat: 'wood_raft', // 보유 중인 낚싯배
     ownedBoats: ['wood_raft'], // 소유한 낚싯배 목록
+    equippedGun: 'slingshot', // 하늘 사냥터 장착 총기
+    ownedGuns: ['slingshot'], // 소유한 총기 목록
+    birdCollection: {}, // 조류 도감 { bird_sparrow: { count: 1, firstCaughtAt: ... } }
     defeatedBosses: {}, // { boss_kraken: { count: 1, firstDefeatedAt: ... }, ... }
     // 일일 의뢰 (데일리 퀘스트) - 기본 보상 (지역 해금 단계에 비례해 지급)
     dailyQuests: [
@@ -175,6 +178,10 @@ export function saveGame() {
     rankingCompetitors: state.rankingCompetitors || [],
     equippedBoat: state.equippedBoat || 'wood_raft',
     ownedBoats: state.ownedBoats || ['wood_raft'],
+    equippedGun: state.equippedGun || 'slingshot',
+    ownedGuns: state.ownedGuns || ['slingshot'],
+    birdCollection: state.birdCollection || {},
+    defeatedBosses: state.defeatedBosses || {},
     dailyQuests: state.dailyQuests || [],
     stats: state.stats,
   };
@@ -313,6 +320,9 @@ function sanitizeSavedData(d) {
   if (typeof d.droneBattery !== 'number') d.droneBattery = 0;
   if (!Array.isArray(d.ownedBoats) || d.ownedBoats.length === 0) d.ownedBoats = ['wood_raft'];
   if (!d.equippedBoat || !BOATS[d.equippedBoat]) d.equippedBoat = 'wood_raft';
+  if (!Array.isArray(d.ownedGuns) || d.ownedGuns.length === 0) d.ownedGuns = ['slingshot'];
+  if (!d.equippedGun || !GUNS[d.equippedGun]) d.equippedGun = 'slingshot';
+  if (!d.birdCollection || typeof d.birdCollection !== 'object') d.birdCollection = {};
 }
 
 function handleBrokenSave(raw) {
@@ -1649,6 +1659,50 @@ export function getActiveTitleBonus() {
     rareRate: title.effectType === 'rare_rate' ? title.effectValue : 0,
     godTranscend: title.effectType === 'god_transcend',
   };
+}
+
+// ==========================================
+// 🦅 하늘 사냥터 (총기 & 조류 도감)
+// ==========================================
+
+export function buyGun(gunId) {
+  const gun = GUNS[gunId];
+  if (!gun) return { ok: false, error: '존재하지 않는 총기입니다.' };
+  if (!state.ownedGuns) state.ownedGuns = ['slingshot'];
+  if (state.ownedGuns.includes(gunId)) return { ok: false, error: '이미 보유한 총기입니다.' };
+  if (state.gold < gun.price) return { ok: false, error: `골드가 부족합니다! (필요: ${gun.price.toLocaleString()}G)` };
+
+  state.gold -= gun.price;
+  state.ownedGuns.push(gunId);
+  state.equippedGun = gunId;
+  saveGame();
+  updateTopbar();
+  return { ok: true, gun };
+}
+
+export function equipGun(gunId) {
+  if (!state.ownedGuns || !state.ownedGuns.includes(gunId)) {
+    return { ok: false, error: '보유하지 않은 총기입니다.' };
+  }
+  const gun = GUNS[gunId];
+  if (!gun) return { ok: false, error: '존재하지 않는 총기입니다.' };
+  state.equippedGun = gunId;
+  saveGame();
+  return { ok: true, gun };
+}
+
+export function recordBirdCatch(birdId) {
+  const bird = BIRDS.find((b) => b.id === birdId);
+  if (!bird) return { isNew: false };
+  if (!state.birdCollection) state.birdCollection = {};
+  const isNew = !state.birdCollection[birdId];
+  if (isNew) {
+    state.birdCollection[birdId] = { count: 1, firstCaughtAt: new Date().toISOString() };
+  } else {
+    state.birdCollection[birdId].count += 1;
+  }
+  saveGame();
+  return { isNew, totalCaught: Object.keys(state.birdCollection).length };
 }
 
 

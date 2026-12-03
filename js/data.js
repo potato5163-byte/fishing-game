@@ -964,10 +964,100 @@ export const TITLES = [
   },
 ];
 
+// 🦅 7. 하늘 사냥터 총기 4종 & 조류 50종 (일반 12, 희귀 10, 영웅 8, 전설 10, 신화 10)
+export const GUNS = {
+  slingshot: {
+    id: 'slingshot', name: '목재 강철 새총', emoji: '🪵', price: 0,
+    ammoCost: 0, damage: 1, radius: 40, magSize: 6, reloadMs: 850, rewardBonus: 1.0,
+    desc: '탄약비가 들지 않는 입문용 새총. 가벼운 새 사냥에 적합합니다.',
+  },
+  shotgun: {
+    id: 'shotgun', name: '더블배럴 산탄총', emoji: '💥', price: 50000,
+    ammoCost: 400, damage: 2, radius: 66, magSize: 4, reloadMs: 1100, rewardBonus: 1.15,
+    desc: '넓은 산탄 범위(66px)로 빠른 새와 무리를 한 번에 타격합니다!',
+  },
+  sniper: {
+    id: 'sniper', name: '정밀 스나이퍼 라이플', emoji: '🎯', price: 500000,
+    ammoCost: 2500, damage: 5, radius: 44, magSize: 5, reloadMs: 1200, rewardBonus: 1.4,
+    desc: '강력한 관통 탄환(피해 5)과 +40% 포획 보너스로 전설 조류를 저격합니다.',
+  },
+  railgun: {
+    id: 'railgun', name: '플라즈마 레일건', emoji: '⚡', price: 5000000,
+    ammoCost: 12000, damage: 10, radius: 74, magSize: 8, reloadMs: 900, rewardBonus: 2.0,
+    desc: '넓은 광역 충격파와 압도적 화력(피해 10, 보상 2배)의 궁극 총기!',
+  },
+};
+export const GUN_ORDER = ['slingshot', 'shotgun', 'sniper', 'railgun'];
+
+export const BIRDS = [
+  // ⚪ 일반 (12종) - HP 1~2
+  { id: 'bird_sparrow', name: '참새', emoji: '🐦', rarity: 'common', hp: 1, speed: 95, size: 34, basePrice: 250, weight: 14, desc: '포구 전깃줄에 앉아 지저귀는 작은 참새' },
+  { id: 'bird_pigeon', name: '바다 비둘기', emoji: '🕊️', rarity: 'common', hp: 1, speed: 85, size: 36, basePrice: 300, weight: 13, desc: '방파제 주변을 느긋하게 날아다니는 비둘기' },
+  { id: 'bird_seagull', name: '흰갈매기', emoji: '🕊️', rarity: 'common', hp: 1, speed: 105, size: 38, basePrice: 400, weight: 12, desc: '어부들의 미끼를 호시탐탐 노리는 낚시터 단골' },
+  { id: 'bird_crow', name: '해안 까마귀', emoji: '🐦‍⬛', rarity: 'common', hp: 2, speed: 110, size: 38, basePrice: 520, weight: 11, desc: '반짝이는 물건을 좋아해 부리에 물고 도망치는 까마귀' },
+  { id: 'bird_magpie', name: '까치', emoji: '🐦', rarity: 'common', hp: 1, speed: 115, size: 34, basePrice: 450, weight: 10, desc: '좋은 소식을 전해주는 반가운 깃털의 까치' },
+  { id: 'bird_swallow', name: '제비', emoji: '🐦', rarity: 'common', hp: 1, speed: 140, size: 30, basePrice: 600, weight: 10, desc: '수면 위를 스치듯 빠르게 선회하는 날렵한 제비' },
+  { id: 'bird_duck', name: '청둥오리', emoji: '🦆', rarity: 'common', hp: 2, speed: 95, size: 40, basePrice: 650, weight: 9, desc: '강가와 바다 어귀를 오가는 통통한 청둥오리' },
+  { id: 'bird_goose', name: '회색 기러기', emoji: '🪿', rarity: 'common', hp: 2, speed: 100, size: 42, basePrice: 750, weight: 9, desc: 'V자 편대를 이루어 하늘을 가르는 기러기' },
+  { id: 'bird_starling', name: '찌르레기', emoji: '🐦', rarity: 'common', hp: 1, speed: 125, size: 32, basePrice: 500, weight: 9, desc: '무리지어 춤추듯 비행하는 작은 찌르레기' },
+  { id: 'bird_sandpiper', name: '도요새', emoji: '🐦', rarity: 'common', hp: 1, speed: 120, size: 32, basePrice: 580, weight: 8, desc: '갯벌과 파도 끝을 따라 빠르게 날아다니는 도요새' },
+  { id: 'bird_tern', name: '제비갈매기', emoji: '🕊️', rarity: 'common', hp: 2, speed: 130, size: 36, basePrice: 700, weight: 8, desc: '수직 다이빙 사냥에 능숙한 바다 제비갈매기' },
+  { id: 'bird_pelican_chick', name: '아기 펠리컨', emoji: '🦆', rarity: 'common', hp: 2, speed: 88, size: 42, basePrice: 800, weight: 8, desc: '큰 부리 주머니에 작은 물고기를 숨긴 어린 펠리컨' },
+
+  // 🔵 희귀 (10종) - HP 2~3
+  { id: 'bird_kingfisher', name: '물총새', emoji: '🐦', rarity: 'rare', hp: 2, speed: 155, size: 32, basePrice: 1800, weight: 6, desc: '푸른 보석처럼 반짝이며 물속으로 꽂히는 물총새' },
+  { id: 'bird_puffin', name: '바다오리 퍼핀', emoji: '🐧', rarity: 'rare', hp: 3, speed: 115, size: 38, basePrice: 2200, weight: 6, desc: '알록달록한 부리가 매력적인 북방 절벽의 퍼핀' },
+  { id: 'bird_heron', name: '왜가리', emoji: '🦢', rarity: 'rare', hp: 3, speed: 105, size: 44, basePrice: 2500, weight: 5, desc: '긴 다리를 뻗고 우아하게 활공하는 왜가리' },
+  { id: 'bird_owl', name: '수리부엉이', emoji: '🦉', rarity: 'rare', hp: 3, speed: 125, size: 40, basePrice: 2800, weight: 5, desc: '소리 없이 바람을 가르는 밤하늘의 사냥꾼' },
+  { id: 'bird_parrot', name: '해적 앵무새', emoji: '🦜', rarity: 'rare', hp: 2, speed: 135, size: 36, basePrice: 3000, weight: 5, desc: '보물섬에서 날아온 화려한 붉은 깃털 앵무새' },
+  { id: 'bird_flamingo', name: '홍학', emoji: '🦩', rarity: 'rare', hp: 3, speed: 110, size: 44, basePrice: 3400, weight: 5, desc: '노을빛을 닮은 선분홍 날개의 우아한 홍학' },
+  { id: 'bird_swan', name: '백조', emoji: '🦢', rarity: 'rare', hp: 3, speed: 108, size: 44, basePrice: 3600, weight: 4.5, desc: '순백의 깃털을 휘날리며 호수 위를 나는 백조' },
+  { id: 'bird_cormorant', name: '가마우지', emoji: '🐦‍⬛', rarity: 'rare', hp: 3, speed: 130, size: 38, basePrice: 3200, weight: 4.5, desc: '잠수 낚시의 달인이라 불리는 검은 가마우지' },
+  { id: 'bird_woodpecker', name: '딱따구리', emoji: '🐦', rarity: 'rare', hp: 2, speed: 145, size: 34, basePrice: 2600, weight: 4.5, desc: '절벽 소나무 사이를 번개처럼 오가는 딱따구리' },
+  { id: 'bird_osprey', name: '물수리', emoji: '🦅', rarity: 'rare', hp: 3, speed: 150, size: 40, basePrice: 4000, weight: 4.5, desc: '물고기를 발톱으로 낚아채는 바다의 맹금류' },
+
+  // 🟣 영웅 (8종) - HP 4~5
+  { id: 'bird_hawk', name: '송골매', emoji: '🦅', rarity: 'epic', hp: 4, speed: 185, size: 38, basePrice: 8500, weight: 3.0, desc: '하늘에서 가장 빠른 급강하 속도를 자랑하는 송골매' },
+  { id: 'bird_peacock', name: '청공작', emoji: '🦚', rarity: 'epic', hp: 5, speed: 120, size: 46, basePrice: 10000, weight: 2.8, desc: '보석 같은 꼬리 깃털을 펼치고 활공하는 공작새' },
+  { id: 'bird_albatross', name: '대왕 알바트로스', emoji: '🕊️', rarity: 'epic', hp: 5, speed: 145, size: 48, basePrice: 12000, weight: 2.6, desc: '날개폭이 3m를 넘는 대양의 방랑자' },
+  { id: 'bird_eagle', name: '흰머리독수리', emoji: '🦅', rarity: 'epic', hp: 5, speed: 165, size: 44, basePrice: 14000, weight: 2.4, desc: '폭풍우 속에서도 흔들리지 않는 창공의 제왕' },
+  { id: 'bird_snow_owl', name: '설원 흰올빼미', emoji: '🦉', rarity: 'epic', hp: 4, speed: 160, size: 40, basePrice: 13000, weight: 2.4, desc: '눈보라를 품고 나타나는 순백의 신비한 올빼미' },
+  { id: 'bird_toucan', name: '황금부리 투칸', emoji: '🦜', rarity: 'epic', hp: 4, speed: 150, size: 38, basePrice: 11500, weight: 2.4, desc: '거대한 황금빛 부리가 빛나는 열대 해안의 희귀새' },
+  { id: 'bird_crane', name: '천년 두루미', emoji: '🦢', rarity: 'epic', hp: 5, speed: 140, size: 44, basePrice: 15000, weight: 2.2, desc: '긴 수명과 행운을 상징하는 영험한 두루미' },
+  { id: 'bird_condor', name: '안데스 콘도르', emoji: '🦅', rarity: 'epic', hp: 5, speed: 155, size: 48, basePrice: 16500, weight: 2.0, desc: '거대한 검은 날개로 협곡 기류를 타는 거조' },
+
+  // 🟡 전설 (10종) - HP 7~10
+  { id: 'bird_leg_golden_eagle', name: '황금 검독수리', emoji: '🦅', rarity: 'legendary', hp: 7, speed: 195, size: 44, basePrice: 45000, weight: 1.0, desc: '온몸이 순금빛 깃털로 뒤덮인 전설의 맹금류' },
+  { id: 'bird_leg_thunder_hawk', name: '뇌전 매', emoji: '⚡', rarity: 'legendary', hp: 7, speed: 220, size: 38, basePrice: 55000, weight: 0.9, desc: '날갯짓마다 푸른 번개 스파크가 튀는 폭풍의 매' },
+  { id: 'bird_leg_frost_swan', name: '만년설 빙하백조', emoji: '❄️', rarity: 'legendary', hp: 8, speed: 165, size: 46, basePrice: 60000, weight: 0.9, desc: '얼음 결정 깃털을 흩날리며 나는 극지의 영물' },
+  { id: 'bird_leg_ruby_parrot', name: '심홍 보석앵무', emoji: '🦜', rarity: 'legendary', hp: 7, speed: 185, size: 40, basePrice: 52000, weight: 0.9, desc: '깃털 하나하나가 루비로 깎인 듯 빛나는 보석새' },
+  { id: 'bird_leg_jade_crane', name: '비취 선학', emoji: '🦢', rarity: 'legendary', hp: 8, speed: 175, size: 46, basePrice: 65000, weight: 0.85, desc: '신선이 타고 다닌다는 옥빛 깃털의 전설 학' },
+  { id: 'bird_leg_shadow_raven', name: '심연의 까마귀', emoji: '🐦‍⬛', rarity: 'legendary', hp: 8, speed: 210, size: 40, basePrice: 70000, weight: 0.85, desc: '그림자 속으로 순간이동하듯 비행하는 칠흑의 괴조' },
+  { id: 'bird_leg_aurora_owl', name: '오로라 부엉이', emoji: '🦉', rarity: 'legendary', hp: 9, speed: 180, size: 42, basePrice: 75000, weight: 0.8, desc: '날개에 북극광 오로라의 색채를 머금은 신비한 새' },
+  { id: 'bird_leg_sun_peacock', name: '태양빛 공작왕', emoji: '🦚', rarity: 'legendary', hp: 9, speed: 155, size: 48, basePrice: 80000, weight: 0.8, desc: '눈부신 태양광을 반사해 시선을 사로잡는 공작 제왕' },
+  { id: 'bird_leg_wind_albatross', name: '태풍 알바트로스', emoji: '🌪️', rarity: 'legendary', hp: 10, speed: 205, size: 48, basePrice: 90000, weight: 0.75, desc: '회오리바람을 일으키며 대양을 횡단하는 거대한 새' },
+  { id: 'bird_leg_coral_flamingo', name: '용궁 산호학', emoji: '🦩', rarity: 'legendary', hp: 9, speed: 175, size: 46, basePrice: 85000, weight: 0.75, desc: '심해 용궁의 붉은 산호 정기를 품고 승천한 영조' },
+
+  // 🔴 신화 (10종) - HP 12~20
+  { id: 'bird_myt_phoenix', name: '불멸의 피닉스', emoji: '🔥', rarity: 'mythic', hp: 12, speed: 215, size: 48, basePrice: 220000, weight: 0.35, desc: '꺼지지 않는 불꽃을 두르고 하늘을 가르는 불사조' },
+  { id: 'bird_myt_thunderbird', name: '태초의 썬더버드', emoji: '🌩️', rarity: 'mythic', hp: 13, speed: 235, size: 48, basePrice: 260000, weight: 0.32, desc: '날개 한 번에 천둥번개를 부르는 신화 속 뇌조' },
+  { id: 'bird_myt_vermilion', name: '사방신 주작', emoji: '🐦‍🔥', rarity: 'mythic', hp: 14, speed: 225, size: 50, basePrice: 300000, weight: 0.3, desc: '남쪽 하늘을 수호하는 영원한 홍염의 신수' },
+  { id: 'bird_myt_garuda', name: '황금 신조 가루다', emoji: '🦅', rarity: 'mythic', hp: 15, speed: 230, size: 50, basePrice: 350000, weight: 0.28, desc: '신들의 전차를 끄는 황금빛 거대 신조' },
+  { id: 'bird_myt_celestial_swan', name: '은하수 성운백조', emoji: '🌌', rarity: 'mythic', hp: 14, speed: 200, size: 48, basePrice: 320000, weight: 0.28, desc: '별빛이 흐르는 우주 은하수를 품은 백조' },
+  { id: 'bird_myt_ice_phoenix', name: '절대영도 빙황', emoji: '🧊', rarity: 'mythic', hp: 15, speed: 215, size: 48, basePrice: 380000, weight: 0.25, desc: '푸른 얼음 불꽃을 내뿜으며 강림하는 냉기의 신조' },
+  { id: 'bird_myt_chrono_owl', name: '시공간의 부엉이', emoji: '⏳', rarity: 'mythic', hp: 16, speed: 245, size: 44, basePrice: 420000, weight: 0.22, desc: '과거와 미래의 하늘을 넘나드는 시간의 감시자' },
+  { id: 'bird_myt_void_raven', name: '공허의 까마귀왕', emoji: '🕳️', rarity: 'mythic', hp: 17, speed: 250, size: 46, basePrice: 480000, weight: 0.2, desc: '우주의 틈새에서 날아온 검은 블랙홀의 사자' },
+  { id: 'bird_myt_prism_simurgh', name: '무지개 시무르그', emoji: '🌈', rarity: 'mythic', hp: 18, speed: 225, size: 52, basePrice: 550000, weight: 0.18, desc: '모든 생명의 지혜를 깃털에 담은 천상의 영조' },
+  { id: 'bird_myt_genesis_roc', name: '창세의 대붕 로크', emoji: '👑', rarity: 'mythic', hp: 20, speed: 240, size: 54, basePrice: 750000, weight: 0.15, desc: '한 번의 날갯짓으로 구름을 가르는 궁극의 신화 조류' },
+];
+
 // 미끼 확률 합 검증 및 물고기 180종 전수 검사
 function validateData() {
   if (FISH.length !== 180) {
     console.error(`[데이터 오류] FISH 개수는 180개여야 하지만 현재 ${FISH.length}개입니다.`);
+  }
+  if (BIRDS.length !== 50) {
+    console.error(`[데이터 오류] BIRDS 개수는 50개여야 하지만 현재 ${BIRDS.length}개입니다.`);
   }
 
   for (const [id, bait] of Object.entries(BAITS)) {

@@ -18,6 +18,7 @@ import { cycleWeather, updateWeatherVisual } from './weather.js';
 import { showRatesModal } from './collection.js';
 import { showRankingModal } from './ranking.js';
 import { showSlotMachineModal } from './minigame.js';
+import { showBirdHuntingModal } from './hunting.js';
 import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal, showExpeditionModal, showTournamentModal, showPetModal, showDroneModal, showEnchantModal, showTitleModal } from './special-systems.js';
 
 function initTabs() {
@@ -275,6 +276,7 @@ function showContentHubModal() {
   if (!modalRoot) return;
 
   const items = [
+    { id: 'hub-hunting', icon: '🦅', name: '하늘 사냥터', desc: '총으로 새 50종 사냥', bg: '#e0f2fe', color: '#0284c7', fn: showBirdHuntingModal },
     { id: 'hub-drone', icon: '🛸', name: '자동 드론', desc: '어군 레이더 & 오토 낚시', bg: '#cffafe', color: '#0891b2', fn: showDroneModal },
     { id: 'hub-pet', icon: '🐾', name: '조수 펫', desc: '동반 펫 육성 & 스킬', bg: '#fef3c7', color: '#b45309', fn: showPetModal },
     { id: 'hub-enchant', icon: '🔮', name: '룬 각인', desc: '낚싯대 마법 룬 장착', bg: '#fae8ff', color: '#a21caf', fn: showEnchantModal },
