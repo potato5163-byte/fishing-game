@@ -41,8 +41,8 @@ export function renderBag() {
           <button id="btn-auto-aquarium" class="btn-primary" style="height: 40px; font-size: 13px; padding: 0 12px; background: #0284c7;" ${count === 0 ? 'disabled' : ''}>
             🐠 최고물고기 일괄입주
           </button>
-          <button id="btn-sell-all" class="btn-primary" style="height: 40px; font-size: 14px; padding: 0 var(--space-md);" ${count === 0 ? 'disabled' : ''}>
-            모두 팔기
+          <button id="btn-sell-all" class="btn-primary" style="height: 40px; font-size: 13px; padding: 0 var(--space-md);" ${filteredItems.length === 0 ? 'disabled' : ''}>
+            ${bagFilterRarity === 'all' ? '모두 팔기' : `${RARITIES[bagFilterRarity]?.name || ''} 일괄 팔기`}
           </button>
         </div>
       </div>
@@ -143,11 +143,11 @@ export function renderBag() {
   }
 
   const btnSellAll = document.getElementById('btn-sell-all');
-  if (btnSellAll && count > 0) {
+  if (btnSellAll && filteredItems.length > 0) {
     btnSellAll.addEventListener('click', () => {
-      const sellableFish = state.bag.filter((item) => !item.isLocked);
+      const sellableFish = filteredItems.filter((item) => !item.isLocked);
       if (sellableFish.length === 0) {
-        showToast('판매 가능한 물고기가 없습니다. (모든 물고기가 🔒 잠금 상태)');
+        showToast('판매 가능한 물고기가 없습니다. (모두 🔒 잠금 상태)');
         return;
       }
       const hasMagnet = state.specialItems && state.specialItems.magnet_gold;
@@ -155,7 +155,7 @@ export function renderBag() {
         let p = item.price || 0;
         return sum + (hasMagnet ? Math.round(p * 1.3) : p);
       }, 0);
-      showSellAllConfirmModal(sellableFish.length, sellableTotal);
+      showSellAllConfirmModal(sellableFish.length, sellableTotal, bagFilterRarity);
     });
   }
 
@@ -225,15 +225,16 @@ export function renderBag() {
   });
 }
 
-function showSellAllConfirmModal(count, total) {
+function showSellAllConfirmModal(count, total, rarityFilter = 'all') {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
+  const label = rarityFilter === 'all' ? '모두 팔기' : `${RARITIES[rarityFilter]?.name || ''} 일괄 팔기`;
 
   modalRoot.innerHTML = `
     <div class="modal-scrim" id="modal-sell-all-scrim">
       <div class="modal-dialog">
         <div class="modal-content" style="padding: var(--space-xl) var(--space-lg); text-align: center;">
-          <div class="t-headline" style="margin-bottom: var(--space-sm);">모두 팔기</div>
+          <div class="t-headline" style="margin-bottom: var(--space-sm);">${label}</div>
           <div class="t-body" style="margin-bottom: var(--space-lg);">
             물고기 ${count}마리를 모두 ${formatGold(total)}G에 팔까요?
           </div>
@@ -255,7 +256,7 @@ function showSellAllConfirmModal(count, total) {
 
   btnCancel.addEventListener('click', close);
   btnConfirm.addEventListener('click', () => {
-    const result = sellAllFish();
+    const result = sellAllFish(rarityFilter);
     close();
     showToast(
       formatMessage(MESSAGES.SELL_ALL, {

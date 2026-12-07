@@ -356,7 +356,7 @@ function handleBrokenSave(raw) {
   try {
     localStorage.setItem(BROKEN_STORAGE_KEY, raw);
     localStorage.removeItem(STORAGE_KEY);
-  } catch (e) {}
+  } catch (e) { }
 
   Object.assign(state, createNewState());
   showE10Modal();
@@ -405,7 +405,7 @@ export function resetGame() {
   if (typeof localStorage !== 'undefined') {
     try {
       localStorage.removeItem(STORAGE_KEY);
-    } catch (e) {}
+    } catch (e) { }
   }
 
   Object.assign(state, createNewState());
@@ -454,8 +454,14 @@ export function sellFish(uid) {
   return amount;
 }
 
-export function sellAllFish() {
-  const sellableFish = state.bag.filter((item) => !item.isLocked);
+export function sellAllFish(rarityFilter = 'all') {
+  const isTarget = (item) => {
+    if (item.isLocked) return false;
+    if (rarityFilter === 'all') return true;
+    const meta = getFishMeta(item.fishId, FISH, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES);
+    return meta && meta.rarity === rarityFilter;
+  };
+  const sellableFish = state.bag.filter(isTarget);
   const count = sellableFish.length;
   if (count === 0) return { count: 0, total: 0 };
 
@@ -465,7 +471,7 @@ export function sellAllFish() {
     return sum + Math.round(price * mult);
   }, 0);
 
-  state.bag = state.bag.filter((item) => item.isLocked);
+  state.bag = state.bag.filter((item) => !isTarget(item));
   state.gold += total;
   state.stats.totalEarned = (state.stats.totalEarned || 0) + total;
 
@@ -914,12 +920,20 @@ export function claimBossReward(targetCount) {
   return { ok: true, milestone };
 }
 
+export function getSpecialItemPrice(itemId) {
+  const basePrices = { charm_luck: 3000, hourglass_time: 5000, magnet_gold: 50000, potion_zone: 8000, drone_battery: 15000 };
+  const base = basePrices[itemId] || 0;
+  if (itemId === 'magnet_gold') return base;
+  const unlockedIdx = Math.min(17, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+  const scaleTable = [1, 1.5, 2.5, 4, 8, 15, 30, 60, 120, 250, 500, 1000, 2000, 4000, 8000, 15000, 30000, 60000];
+  return Math.round(base * (scaleTable[unlockedIdx] || 1));
+}
+
 export function buySpecialItem(itemId) {
   if (!state.specialItems) {
     state.specialItems = { charm_luck: 0, hourglass_time: 0, magnet_gold: false, potion_zone: 0 };
   }
-  const itemPrices = { charm_luck: 3000, hourglass_time: 5000, magnet_gold: 50000, potion_zone: 8000 };
-  const price = itemPrices[itemId] || 0;
+  const price = getSpecialItemPrice(itemId);
 
   if (state.gold < price) {
     return { ok: false, error: 'E02' };

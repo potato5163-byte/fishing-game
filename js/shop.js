@@ -5,6 +5,7 @@ import {
   buyBait,
   buyBagUpgrade,
   buySpecialItem,
+  getSpecialItemPrice,
   getRodEnhanceLevel,
   getRodEnhanceCost,
   enhanceRod,
@@ -75,10 +76,18 @@ export function renderShop() {
   bindShopEvents(screen);
 }
 
+let hideOwnedEquip = false;
+
 function renderRodTab() {
+  const list = hideOwnedEquip ? ROD_ORDER.filter((id) => !state.ownedRods.includes(id)) : ROD_ORDER;
   return `
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+      <button id="btn-toggle-unowned" class="btn-secondary" style="height: 30px; font-size: 11px; padding: 0 10px; ${hideOwnedEquip ? 'background: #0284c7; color: #fff; border-color: #0284c7;' : ''}">
+        ${hideOwnedEquip ? '✅ 미보유만 보는 중' : '🔍 미보유 장비만 보기'}
+      </button>
+    </div>
     <div class="shop-list">
-      ${ROD_ORDER.map((id) => {
+      ${list.length === 0 ? '<div class="t-body-sm" style="text-align:center; padding: 24px 0; color: #64748b;">모든 낚싯대를 보유 중입니다! 👑</div>' : list.map((id) => {
     const rod = RODS[id];
     const isOwned = state.ownedRods.includes(id);
     const isEquipped = state.equippedRod === id;
@@ -170,10 +179,16 @@ function renderBaitTab() {
 function renderBoatTab() {
   const ownedBoats = state.ownedBoats || ['wood_raft'];
   const equippedBoat = state.equippedBoat || 'wood_raft';
+  const list = hideOwnedEquip ? BOAT_ORDER.filter((id) => !ownedBoats.includes(id)) : BOAT_ORDER;
 
   return `
+    <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+      <button id="btn-toggle-unowned" class="btn-secondary" style="height: 30px; font-size: 11px; padding: 0 10px; ${hideOwnedEquip ? 'background: #0284c7; color: #fff; border-color: #0284c7;' : ''}">
+        ${hideOwnedEquip ? '✅ 미보유만 보는 중' : '🔍 미보유 어선만 보기'}
+      </button>
+    </div>
     <div class="shop-list">
-      ${BOAT_ORDER.map((id) => {
+      ${list.length === 0 ? '<div class="t-body-sm" style="text-align:center; padding: 24px 0; color: #64748b;">모든 어선을 보유 중입니다! ⛵</div>' : list.map((id) => {
         const boat = BOATS[id];
         const isOwned = ownedBoats.includes(id);
         const isEquipped = equippedBoat === id;
@@ -209,9 +224,10 @@ function renderSpecialTab() {
   return `
     <div class="shop-list">
       ${items.map((item) => {
+        const dynamicPrice = getSpecialItemPrice(item.id);
         let statusStr = '';
         let btnDisabled = false;
-        let btnText = `구매 ${formatGold(item.price)}G`;
+        let btnText = `구매 ${formatGold(dynamicPrice)}G`;
 
         if (item.isPermanent) {
           const owned = state.specialItems && state.specialItems.magnet_gold;
@@ -276,6 +292,11 @@ function renderBagTab() {
 }
 
 function bindShopEvents(screen) {
+  document.getElementById('btn-toggle-unowned')?.addEventListener('click', () => {
+    hideOwnedEquip = !hideOwnedEquip;
+    renderShop();
+  });
+
   // 낚싯대 구매
   const buyRodBtns = screen.querySelectorAll('.btn-buy-rod');
   buyRodBtns.forEach((btn) => {
