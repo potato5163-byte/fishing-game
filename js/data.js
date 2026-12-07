@@ -973,21 +973,48 @@ export const GUNS = {
   },
   shotgun: {
     id: 'shotgun', name: '더블배럴 산탄총', emoji: '💥', price: 50000,
-    ammoCost: 400, damage: 2, radius: 66, magSize: 4, reloadMs: 1100, rewardBonus: 1.15,
+    ammoCost: 200, damage: 2, radius: 66, magSize: 4, reloadMs: 1100, rewardBonus: 1.15, pierce: false,
     desc: '넓은 산탄 범위(66px)로 빠른 새와 무리를 한 번에 타격합니다!',
   },
   sniper: {
     id: 'sniper', name: '정밀 스나이퍼 라이플', emoji: '🎯', price: 500000,
-    ammoCost: 2500, damage: 5, radius: 44, magSize: 5, reloadMs: 1200, rewardBonus: 1.4,
-    desc: '강력한 관통 탄환(피해 5)과 +40% 포획 보너스로 전설 조류를 저격합니다.',
+    ammoCost: 1000, damage: 5, radius: 44, magSize: 5, reloadMs: 1200, rewardBonus: 1.4, pierce: true,
+    desc: '방어 관통 탄환(피해 5)과 +40% 포획 보너스로 전설 조류를 저격합니다.',
   },
   railgun: {
     id: 'railgun', name: '플라즈마 레일건', emoji: '⚡', price: 5000000,
-    ammoCost: 12000, damage: 10, radius: 74, magSize: 8, reloadMs: 900, rewardBonus: 2.0,
-    desc: '넓은 광역 충격파와 압도적 화력(피해 10, 보상 2배)의 궁극 총기!',
+    ammoCost: 3500, damage: 10, radius: 74, magSize: 8, reloadMs: 900, rewardBonus: 2.0, pierce: true,
+    desc: '넓은 광역 충격파와 관통 화력(피해 10, 보상 2배)의 궁극 총기!',
   },
 };
 export const GUN_ORDER = ['slingshot', 'shotgun', 'sniper', 'railgun'];
+
+export const BIRD_MILESTONES = [
+  {
+    id: 'bird_ms_10', reqCount: 10, title: '초보 조류 사냥꾼 (10종)',
+    rewardDesc: '반짝이 미끼 20개 + 황금 미끼 10개 + 영구 조준각 +3°',
+    baits: { shiny: 20, golden: 10 }, gold: 0,
+    trackingBonus: 3, sellBonus: 0, reelBonus: 0,
+  },
+  {
+    id: 'bird_ms_25', reqCount: 25, title: '숙련된 창공 헌터 (25종)',
+    rewardDesc: '무지개 미끼 25개 + 코스믹 미끼 15개 + 물고기 판매가 +10%',
+    baits: { rainbow: 25, cosmic_bait: 15 }, gold: 0,
+    trackingBonus: 0, sellBonus: 0.10, reelBonus: 0,
+  },
+  {
+    id: 'bird_ms_40', reqCount: 40, title: '전설의 매사냥꾼 (40종)',
+    rewardDesc: '불사조 미끼 20개 + 천상의 별조각 미끼 10개 + 릴링 파워 +15%',
+    baits: { phoenix: 20, celestial_star: 10 }, gold: 0,
+    trackingBonus: 0, sellBonus: 0, reelBonus: 0.15,
+  },
+  {
+    id: 'bird_ms_50', reqCount: 50, title: '천공 조류 도감 마스터 (50종)',
+    rewardDesc: '천상의 별조각 미끼 30개 + 5,000,000G + 물고기 판매가 +25%',
+    baits: { celestial_star: 30 }, gold: 5000000,
+    trackingBonus: 2, sellBonus: 0.25, reelBonus: 0.10,
+  },
+];
 
 export const BIRDS = [
   // ⚪ 일반 (12종) - HP 1~2

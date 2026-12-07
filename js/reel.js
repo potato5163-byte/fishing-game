@@ -1,7 +1,7 @@
-import { FISHING_CONFIG, RODS } from './data.js';
+import { FISHING_CONFIG, RODS, BOATS } from './data.js';
 import { clamp } from './utils.js';
 import { playSound } from './sound.js';
-import { state, getRodEnhanceLevel, getRodRuneBonuses } from './state.js';
+import { state, getRodEnhanceLevel, getRodRuneBonuses, getBirdFishingBonuses } from './state.js';
 import { getFishSvg } from './fish-icons.js';
 import { getCurrentWeather } from './weather.js';
 
@@ -502,15 +502,18 @@ function updatePhysics(dt) {
   // 8. 록온 판정 및 진행도 증감
   const runeBonuses = getRodRuneBonuses(state.equippedRod);
   const runeZone = runeBonuses ? runeBonuses.zoneWidth : 0;
-  // 낚싯대 조준 반경 너비 (강화/룬 체감 유지 + 상한 72, 보스전은 조준각 25% 축소)
+  // 낚싯대 조준 반경 너비 (에코 낚싯대 +10, 조류 도감 보너스, 강화/룬 체감 유지 + 상한 72, 보스전은 조준각 25% 축소)
   const isBoss = Boolean(currentFish.isBoss);
-  const rawRodWidth = ((currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8)) * (1 + runeZone);
+  const ecoWidthBonus = state.hasEcoRod ? 10 : 0;
+  const birdBonuses = getBirdFishingBonuses();
+  const rawRodWidth = ((currentRodData ? currentRodData.trackingWidth : 20) + (enhanceBonus * 1.8) + ecoWidthBonus + birdBonuses.trackingBonus) * (1 + runeZone);
   const rodWidth = Math.min(72, rawRodWidth) * (isBoss ? 0.75 : 1.0);
   const halfWidth = rodWidth / 2;
   const isLockedOn = Math.abs(fishX - aimX) <= halfWidth;
 
   const runeReelPower = runeBonuses ? runeBonuses.reelPower : 0;
-  const rawReelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05) * (1 + runeReelPower);
+  const boatPowerMult = 1 + ((BOATS[state.equippedBoat]?.powerBonus || 0) / 100) * 0.5;
+  const rawReelMult = (currentRodData ? currentRodData.reelMultiplier : 1.0) * (1 + enhanceBonus * 0.05) * (1 + runeReelPower) * boatPowerMult * (1 + birdBonuses.reelBonus);
   // 보스 HP(300~1000)에 비례해 묵직한 저항감 부여
   const bossResist = isBoss ? clamp(260 / (currentFish.bossHp || 300), 0.32, 0.85) : 1.0;
   const reelMult = Math.min(6.0, rawReelMult) * bossResist;

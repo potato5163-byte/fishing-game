@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS, BIRD_MILESTONES } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -59,6 +59,7 @@ export function createNewState() {
     equippedGun: 'slingshot', // 하늘 사냥터 장착 총기
     ownedGuns: ['slingshot'], // 소유한 총기 목록
     birdCollection: {}, // 조류 도감 { bird_sparrow: { count: 1, firstCaughtAt: ... } }
+    claimedBirdMilestones: [], // 수령한 조류 도감 낚시 보상 ID 목록
     defeatedBosses: {}, // { boss_kraken: { count: 1, firstDefeatedAt: ... }, ... }
     // 일일 의뢰 (데일리 퀘스트) - 기본 보상 (지역 해금 단계에 비례해 지급)
     dailyQuests: [
@@ -190,6 +191,7 @@ export function saveGame() {
     equippedGun: state.equippedGun || 'slingshot',
     ownedGuns: state.ownedGuns || ['slingshot'],
     birdCollection: state.birdCollection || {},
+    claimedBirdMilestones: state.claimedBirdMilestones || [],
     defeatedBosses: state.defeatedBosses || {},
     dailyQuests: state.dailyQuests || [],
     stats: state.stats,
@@ -332,6 +334,7 @@ function sanitizeSavedData(d) {
   if (!Array.isArray(d.ownedGuns) || d.ownedGuns.length === 0) d.ownedGuns = ['slingshot'];
   if (!d.equippedGun || !GUNS[d.equippedGun]) d.equippedGun = 'slingshot';
   if (!d.birdCollection || typeof d.birdCollection !== 'object') d.birdCollection = {};
+  if (!Array.isArray(d.claimedBirdMilestones)) d.claimedBirdMilestones = [];
 }
 
 function handleBrokenSave(raw) {
@@ -1500,6 +1503,11 @@ export function getSellPriceMultiplier() {
   if (petBonus && petBonus.skillType === 'dragon_blessing') {
     mult += petBonus.skillValue;
   }
+  // 5. 조류 도감 마일스톤 낚시 보너스
+  const birdBonus = getBirdFishingBonuses();
+  if (birdBonus.sellBonus > 0) {
+    mult += birdBonus.sellBonus;
+  }
   return mult;
 }
 
@@ -1712,6 +1720,48 @@ export function recordBirdCatch(birdId) {
   }
   saveGame();
   return { isNew, totalCaught: Object.keys(state.birdCollection).length };
+}
+
+export function getBirdFishingBonuses() {
+  const claimed = state.claimedBirdMilestones || [];
+  let trackingBonus = 0;
+  let sellBonus = 0;
+  let reelBonus = 0;
+  for (const ms of BIRD_MILESTONES) {
+    if (claimed.includes(ms.id)) {
+      trackingBonus += ms.trackingBonus || 0;
+      sellBonus += ms.sellBonus || 0;
+      reelBonus += ms.reelBonus || 0;
+    }
+  }
+  return { trackingBonus, sellBonus, reelBonus };
+}
+
+export function claimBirdMilestone(milestoneId) {
+  const ms = BIRD_MILESTONES.find((m) => m.id === milestoneId);
+  if (!ms) return { ok: false, error: '존재하지 않는 보상입니다.' };
+  if (!state.claimedBirdMilestones) state.claimedBirdMilestones = [];
+  if (state.claimedBirdMilestones.includes(milestoneId)) return { ok: false, error: '이미 수령한 보상입니다.' };
+
+  const caughtCount = Object.keys(state.birdCollection || {}).length;
+  if (caughtCount < ms.reqCount) {
+    return { ok: false, error: `조류 도감 ${ms.reqCount}종을 먼저 달성해 주세요! (현재 ${caughtCount}종)` };
+  }
+
+  state.claimedBirdMilestones.push(milestoneId);
+  if (ms.baits) {
+    for (const [baitId, cnt] of Object.entries(ms.baits)) {
+      state.baits[baitId] = Math.min(BAIT_MAX, (state.baits[baitId] || 0) + cnt);
+    }
+  }
+  if (ms.gold > 0) {
+    state.gold += ms.gold;
+    state.stats.totalEarned = (state.stats.totalEarned || 0) + ms.gold;
+  }
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, milestone: ms };
 }
 
 

@@ -1,5 +1,5 @@
-import { BIRDS, GUNS, GUN_ORDER, RARITIES } from './data.js';
-import { state, addGold, spendGold, buyGun, equipGun, recordBirdCatch } from './state.js';
+import { BIRDS, GUNS, GUN_ORDER, RARITIES, BIRD_MILESTONES } from './data.js';
+import { state, addGold, spendGold, buyGun, equipGun, recordBirdCatch, claimBirdMilestone } from './state.js';
 import { formatGold } from './utils.js';
 import { showToast } from './ui.js';
 import { playSound } from './sound.js';
@@ -224,12 +224,22 @@ function handleStageFire(e, stage) {
     const hitRange = gun.radius + (bird.def.size * 0.45);
     if (Math.hypot(dx, dy) <= hitRange) {
       hitAny = true;
-      bird.hp -= gun.damage;
+      const isArmored = (bird.def.rarity === 'legendary' || bird.def.rarity === 'mythic') && !gun.pierce;
+      const actualDmg = isArmored ? Math.max(1, Math.floor(gun.damage * 0.5)) : gun.damage;
+      bird.hp -= actualDmg;
       bird.hitFlash = 0.16;
       if (bird.hp <= 0) {
         onBirdCaptured(bird, gun);
       } else {
-        hitEffects.push({ type: 'text', x: bird.x, y: bird.y - 16, text: `-${gun.damage}`, color: '#fef08a', ttl: 0.5, maxTtl: 0.5 });
+        hitEffects.push({
+          type: 'text',
+          x: bird.x,
+          y: bird.y - 16,
+          text: isArmored ? `-${actualDmg} (방어)` : `-${actualDmg}`,
+          color: isArmored ? '#cbd5e1' : '#fef08a',
+          ttl: 0.5,
+          maxTtl: 0.5,
+        });
         survivors.push(bird);
       }
     } else {
@@ -402,8 +412,35 @@ function renderBirdDexTab() {
   const body = document.getElementById('hunt-body-area');
   if (!body) return;
   const dex = state.birdCollection || {};
+  const caughtCount = Object.keys(dex).length;
+  const claimed = state.claimedBirdMilestones || [];
 
   body.innerHTML = `
+    <div style="background: #FFFBEB; border: 1.5px solid #FCD34D; border-radius: 16px; padding: 10px 12px; margin: 6px 0 10px;">
+      <div style="font-size: 12px; font-weight: 800; color: #92400E; margin-bottom: 6px;">🎁 조류 도감 → 낚시 연계 보상 (${caughtCount}/${BIRDS.length}종)</div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        ${BIRD_MILESTONES.map((ms) => {
+          const isClaimed = claimed.includes(ms.id);
+          const canClaim = !isClaimed && caughtCount >= ms.reqCount;
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #FFFFFF; border-radius: 12px; padding: 8px 10px; border: 1px solid ${canClaim ? '#F59E0B' : '#E2E8F0'};">
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-size: 11px; font-weight: 800; color: #0F172A;">${ms.title}</div>
+                <div style="font-size: 10px; color: #0284C7; font-weight: 700;">${ms.rewardDesc}</div>
+              </div>
+              ${
+                isClaimed
+                  ? `<span style="font-size: 11px; font-weight: 800; color: #10B981;">✅ 수령됨</span>`
+                  : canClaim
+                  ? `<button class="btn-primary btn-claim-bird-ms" data-ms-id="${ms.id}" style="height: 28px; padding: 0 10px; font-size: 11px; background: linear-gradient(180deg, #FBBF24, #D97706); box-shadow: 0 2px 0 #92400E;">수령</button>`
+                  : `<span style="font-size: 10px; font-weight: 700; color: #94A3B8;">${caughtCount}/${ms.reqCount}</span>`
+              }
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
     <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px;">
       ${BIRDS.map((b) => {
         const rec = dex[b.id];
@@ -421,4 +458,17 @@ function renderBirdDexTab() {
       }).join('')}
     </div>
   `;
+
+  body.querySelectorAll('.btn-claim-bird-ms').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const res = claimBirdMilestone(btn.dataset.msId);
+      if (res.ok) {
+        playSound('legendary');
+        showToast(`🎁 [${res.milestone.title}] 낚시 보상 수령 완료!`);
+        renderHuntingModal();
+      } else {
+        showToast(res.error);
+      }
+    });
+  });
 }
