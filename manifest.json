@@ -1,0 +1,18 @@
+{
+  "name": "물결 낚시터",
+  "short_name": "물결 낚시터",
+  "description": "18개 바다 지역, 보스 레이드, 하늘 사냥터를 즐기는 캐주얼 낚시 게임",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#DFF0F8",
+  "theme_color": "#0284C7",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

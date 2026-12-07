@@ -1,22 +1,28 @@
 :root {
-  /* 흑백 기본 (Figma 원본) */
-  --color-ink: #000000;          /* 모든 글자, 메인 버튼, 선택 상태 */
-  --color-canvas: #FFFFFF;       /* 앱 배경, 카드, 모달 */
-  --color-inverse-ink: #FFFFFF;  /* 검정 바탕 위 글자 */
-  --color-surface-soft: #F7F7F5; /* 연한 바탕: 보조 버튼, 도감 카드, 게이지 바탕 */
-  --color-hairline: #E6E6E6;     /* 1px 테두리 */
-  --color-hairline-soft: #F1F1F1;/* 더 옅은 구분선 */
-  --color-page: #F7F7F5;         /* 480px 바깥 페이지 배경 */
-  --color-scrim: rgba(0, 0, 0, 0.6); /* 모달 뒤 배경 */
+  /* 코지 아쿠아 3D 테마 팔레트 */
+  --color-ink: #1E293B;          /* 따뜻한 딥 네이비 기본 글자 */
+  --color-canvas: #FFFDF8;       /* 따뜻한 크림 아이보리 앱 바탕 */
+  --color-inverse-ink: #FFFFFF;  /* 진한 버튼/배지 위 글자 */
+  --color-surface-soft: #F1F6FA; /* 연한 하늘빛 보조 바탕 */
+  --color-hairline: #DCE7F0;     /* 부드러운 구분선 */
+  --color-hairline-soft: #EBF2F7;/* 더 옅은 구분선 */
+  --color-page: #DFF0F8;         /* 바깥 하늘빛 페이지 배경 */
+  --color-scrim: rgba(15, 23, 42, 0.56); /* 모달 뒤 배경 */
 
-  /* 파스텔 색 블록 (Figma 원본) */
-  --block-lime: #DCEEB1;
-  --block-lilac: #C5B0F4;
-  --block-cream: #F4ECD6;
-  --block-pink: #EFD4D4;
-  --block-mint: #C8E6CD;
-  --block-coral: #F3C9B6;
-  --block-navy: #1F1D3D;
+  /* 코지 아쿠아 3D 포인트 */
+  --color-aqua: #0EA5E9;
+  --color-aqua-dark: #0369A1;
+  --color-coral: #F97316;
+  --color-coral-dark: #C2410C;
+
+  /* 파스텔 색 블록 */
+  --block-lime: #E2F3C4;
+  --block-lilac: #DFD3FA;
+  --block-cream: #FFF6E0;
+  --block-pink: #FCE2E6;
+  --block-mint: #D4F2DD;
+  --block-coral: #FFE6D6;
+  --block-navy: #1E2547;
 
   /* 한 번만 쓰는 강조색 (Figma 원본) */
   --color-accent-magenta: #FF3D8B; /* NEW! 배지 전용 */
@@ -62,14 +68,14 @@
   --radius-lg: 24px; --radius-xl: 32px;
   --radius-pill: 50px; --radius-full: 9999px;
 
-  /* 깊이: 그림자는 2단계(떠 있는 것)와 3단계(모달)만 */
-  --shadow-float: 0 4px 16px rgba(0, 0, 0, 0.06);
-  --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.24);
+  /* 깊이: 코지 3D 입체 그림자 */
+  --shadow-float: 0 6px 20px rgba(14, 116, 144, 0.10);
+  --shadow-modal: 0 24px 56px rgba(15, 23, 42, 0.28);
 
   /* 크기 */
-  --app-max-width: 480px;
-  --topbar-height: 56px;
-  --tabbar-height: 64px;
+  --app-max-width: 500px;
+  --topbar-height: 60px;
+  --tabbar-height: 68px;
   --touch-min: 44px;
 
   --font-base: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -85,7 +91,7 @@
 html, body {
   width: 100%;
   height: 100%;
-  background-color: var(--color-page);
+  background: radial-gradient(circle at 50% 15%, #F0F9FF 0%, var(--color-page) 60%, #CBE4F2 100%);
   color: var(--color-ink);
   font-family: var(--font-base);
   -webkit-font-smoothing: antialiased;
@@ -138,31 +144,41 @@ button:disabled {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  border-left: var(--space-hair) solid var(--color-hairline);
-  border-right: var(--space-hair) solid var(--color-hairline);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-@media (max-width: 480px) {
+@media (min-width: 540px) {
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
   .app {
-    border-left: none;
-    border-right: none;
+    height: calc(100vh - 24px);
+    height: calc(100dvh - 24px);
+    max-height: 920px;
+    border-radius: 30px;
+    border: 3px solid #FFFFFF;
+    box-shadow: 0 24px 64px rgba(14, 116, 144, 0.22), 0 4px 16px rgba(15, 23, 42, 0.08);
   }
 }
 
-/* 상단바 */
+/* 상단 HUD 바 */
 .topbar {
   min-height: var(--topbar-height);
   flex-shrink: 0;
-  background-color: var(--color-canvas);
-  border-bottom: var(--space-hair) solid var(--color-hairline);
-  padding: 6px var(--space-sm);
+  background: rgba(255, 253, 248, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 2px solid var(--color-hairline);
+  padding: 8px var(--space-sm);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
   z-index: 100;
-  overflow-x: auto;
-  white-space: nowrap;
 }
 
 /* 화면 메인 영역 */
@@ -188,13 +204,18 @@ button:disabled {
 
 /* 하단 탭바 */
 .tabbar {
-  height: var(--tabbar-height);
+  height: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   flex-shrink: 0;
-  background-color: var(--color-canvas);
-  border-top: var(--space-hair) solid var(--color-hairline);
+  background: rgba(255, 253, 248, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 2px solid var(--color-hairline);
+  box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.05);
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 0 var(--space-xs);
+  padding-left: var(--space-xs);
+  padding-right: var(--space-xs);
   z-index: 10;
 }

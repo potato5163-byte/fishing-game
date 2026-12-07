@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#0EA5E9"/>
+      <stop offset="100%" stop-color="#0369A1"/>
+    </linearGradient>
+    <linearGradient id="fish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <circle cx="96" cy="30" r="14" fill="#FEF08A" opacity="0.9"/>
+  <path d="M0 86 Q32 74 64 86 T128 86 L128 128 L0 128 Z" fill="#075985" opacity="0.75"/>
+  <path d="M0 98 Q32 88 64 98 T128 98 L128 128 L0 128 Z" fill="#0C4A6E"/>
+  <path d="M32 64 C48 44, 78 44, 94 64 C78 84, 48 84, 32 64 Z" fill="url(#fish)" stroke="#FFFDF8" stroke-width="3"/>
+  <path d="M32 64 L18 50 L22 64 L18 78 Z" fill="#FB923C" stroke="#FFFDF8" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="78" cy="59" r="4" fill="#0F172A"/>
+  <circle cx="79.5" cy="57.5" r="1.4" fill="#FFFFFF"/>
+</svg>

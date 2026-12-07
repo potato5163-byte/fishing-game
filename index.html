@@ -2,8 +2,14 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284C7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>물결 낚시터</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="stylesheet" href="css/fonts.css" />
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -18,7 +24,7 @@
       </div>
       <div id="topbar-region" class="topbar-center">📍 잔잔한 호수</div>
       <div class="topbar-right">
-        <button id="btn-content-hub" class="btn-icon" aria-label="컨텐츠 허브" title="모든 특수 컨텐츠 메뉴" style="font-size: 13px; width: auto; padding: 0 10px; border-radius: var(--radius-pill); background: #0f172a; color: #fff; font-weight: 800;">🧭 컨텐츠</button>
+        <button id="btn-content-hub" class="btn-icon" aria-label="컨텐츠 허브" title="모든 특수 컨텐츠 메뉴" style="font-size: 12px; width: auto; padding: 0 11px; border-radius: var(--radius-pill); background: linear-gradient(180deg, #38BDF8 0%, #0284C7 100%); color: #fff; border-color: #0369A1; box-shadow: 0 2px 0 #0369A1; font-weight: 800;">🧭 컨텐츠</button>
         <button id="btn-weather" class="btn-icon" aria-label="날씨" style="font-size: 13px; width: auto; padding: 0 8px; border-radius: var(--radius-pill);">☀️ 맑음</button>
         <button id="btn-sound" class="btn-icon" aria-label="사운드">🔊</button>
         <span id="topbar-bag" class="topbar-bag">🎒 0/20</span>
