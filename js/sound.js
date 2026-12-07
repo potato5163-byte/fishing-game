@@ -249,3 +249,13 @@ export function playSound(type) {
     }
   }
 }
+
+// 모바일 햅틱 진동 피드백 (지원 기기 전용)
+export function vibrate(pattern = 25) {
+  if (!soundEnabled) return;
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(pattern);
+    }
+  } catch (e) {}
+}

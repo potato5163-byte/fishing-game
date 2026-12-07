@@ -39,7 +39,7 @@ import { showToast, updateTopbar } from './ui.js';
 import { startReelGame, setReelHolding, isReelingActive } from './reel.js';
 import { isInstantBiteEnabled } from './debug.js';
 import { showKingCelebrationModal, triggerLotteryClaim } from './collection.js';
-import { playSound } from './sound.js';
+import { playSound, vibrate } from './sound.js';
 import { getCurrentWeather, updateWeatherVisual, cycleWeather, WEATHERS, initEnvironmentCanvas, spawnCanvasSplash } from './weather.js';
 import { getFishSvg, getBoatSvg, getRodVisualStyle } from './fish-icons.js';
 import { checkTournamentCatch } from './special-systems.js';
@@ -302,6 +302,7 @@ function triggerBite() {
   determineFish();
   setState(FishingState.BITE);
   playSound('bite');
+  vibrate(35);
 
   // 화면 흔들림 효과
   const app = document.getElementById('app');

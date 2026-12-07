@@ -1078,6 +1078,17 @@ export const BIRDS = [
   { id: 'bird_myt_genesis_roc', name: '창세의 대붕 로크', emoji: '👑', rarity: 'mythic', hp: 20, speed: 240, size: 54, basePrice: 750000, weight: 0.15, desc: '한 번의 날갯짓으로 구름을 가르는 궁극의 신화 조류' },
 ];
 
+// 8. 7일 연속 출석 보상
+export const ATTENDANCE_REWARDS = [
+  { day: 1, title: '1일차', emoji: '🪙', gold: 1000, baits: { worm: 10 }, desc: '1,000G + 지렁이 미끼 10개' },
+  { day: 2, title: '2일차', emoji: '✨', gold: 0, baits: { shiny: 15 }, desc: '반짝이 미끼 15개' },
+  { day: 3, title: '3일차', emoji: '🌟', gold: 3000, baits: { golden: 5 }, desc: '3,000G + 황금 미끼 5개' },
+  { day: 4, title: '4일차', emoji: '🌈', gold: 0, baits: { rainbow: 8 }, desc: '무지개 미끼 8개' },
+  { day: 5, title: '5일차', emoji: '🍀', gold: 10000, specialItems: { charm_luck: 2 }, desc: '10,000G + 행운의 부적 2개' },
+  { day: 6, title: '6일차', emoji: '🪐', gold: 0, baits: { cosmic_bait: 6 }, specialItems: { hourglass_time: 2 }, desc: '코스믹 미끼 6개 + 모래시계 2개' },
+  { day: 7, title: '7일차', emoji: '👑', gold: 50000, baits: { celestial_star: 5, golden: 10 }, desc: '50,000G + 별조각 5개 + 황금 10개' },
+];
+
 // 미끼 확률 합 검증 및 물고기 180종 전수 검사
 function validateData() {
   if (FISH.length !== 180) {

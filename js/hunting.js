@@ -2,7 +2,7 @@ import { BIRDS, GUNS, GUN_ORDER, RARITIES, BIRD_MILESTONES } from './data.js';
 import { state, addGold, spendGold, buyGun, equipGun, recordBirdCatch, claimBirdMilestone } from './state.js';
 import { formatGold } from './utils.js';
 import { showToast } from './ui.js';
-import { playSound } from './sound.js';
+import { playSound, vibrate } from './sound.js';
 
 let huntingRafId = null;
 let activeBirds = [];
@@ -214,6 +214,7 @@ function handleStageFire(e, stage) {
 
   ammoInMag -= 1;
   playSound('cast');
+  vibrate(18);
   hitEffects.push({ type: 'shot', x, y, radius: gun.radius, ttl: 0.25, maxTtl: 0.25 });
 
   let hitAny = false;

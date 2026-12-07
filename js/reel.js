@@ -1,6 +1,6 @@
 import { FISHING_CONFIG, RODS, BOATS } from './data.js';
 import { clamp } from './utils.js';
-import { playSound } from './sound.js';
+import { playSound, vibrate } from './sound.js';
 import { state, getRodEnhanceLevel, getRodRuneBonuses, getBirdFishingBonuses } from './state.js';
 import { getFishSvg } from './fish-icons.js';
 import { getCurrentWeather } from './weather.js';
@@ -229,6 +229,7 @@ export function trySmashAction() {
     if (jumpAlert) jumpAlert.hidden = true;
 
     // 점프 스매시 퀘스트 카운트
+    vibrate([35, 25, 50]);
     state.dailyQuests && import('./state.js').then((s) => s.updateDailyQuestProgress('smash', 1));
 
     return true;

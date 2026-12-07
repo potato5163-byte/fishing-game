@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS, BIRD_MILESTONES } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS, BIRD_MILESTONES, ATTENDANCE_REWARDS } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -60,6 +60,9 @@ export function createNewState() {
     ownedGuns: ['slingshot'], // 소유한 총기 목록
     birdCollection: {}, // 조류 도감 { bird_sparrow: { count: 1, firstCaughtAt: ... } }
     claimedBirdMilestones: [], // 수령한 조류 도감 낚시 보상 ID 목록
+    tutorialDone: false,
+    attendance: { streak: 0, lastClaimDate: null },
+    lastActiveAt: Date.now(),
     defeatedBosses: {}, // { boss_kraken: { count: 1, firstDefeatedAt: ... }, ... }
     // 일일 의뢰 (데일리 퀘스트) - 기본 보상 (지역 해금 단계에 비례해 지급)
     dailyQuests: [
@@ -192,6 +195,9 @@ export function saveGame() {
     ownedGuns: state.ownedGuns || ['slingshot'],
     birdCollection: state.birdCollection || {},
     claimedBirdMilestones: state.claimedBirdMilestones || [],
+    tutorialDone: Boolean(state.tutorialDone),
+    attendance: state.attendance || { streak: 0, lastClaimDate: null },
+    lastActiveAt: Date.now(),
     defeatedBosses: state.defeatedBosses || {},
     dailyQuests: state.dailyQuests || [],
     stats: state.stats,
@@ -335,6 +341,9 @@ function sanitizeSavedData(d) {
   if (!d.equippedGun || !GUNS[d.equippedGun]) d.equippedGun = 'slingshot';
   if (!d.birdCollection || typeof d.birdCollection !== 'object') d.birdCollection = {};
   if (!Array.isArray(d.claimedBirdMilestones)) d.claimedBirdMilestones = [];
+  if (typeof d.tutorialDone !== 'boolean') d.tutorialDone = true; // 기존 세이브 유저는 튜토리얼 스킵
+  if (!d.attendance || typeof d.attendance !== 'object') d.attendance = { streak: 0, lastClaimDate: null };
+  if (typeof d.lastActiveAt !== 'number') d.lastActiveAt = Date.now();
 }
 
 function handleBrokenSave(raw) {
@@ -1762,6 +1771,87 @@ export function claimBirdMilestone(milestoneId) {
   saveGame();
   updateTopbar();
   return { ok: true, milestone: ms };
+}
+
+// ==========================================
+// 📅 7일 출석 체크 · 오프라인 보상 · 튜토리얼
+// ==========================================
+
+export function markTutorialDone() {
+  if (state.tutorialDone) return;
+  state.tutorialDone = true;
+  saveGame();
+}
+
+function getLocalDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function canClaimAttendanceToday() {
+  const today = getLocalDateKey();
+  return state.attendance?.lastClaimDate !== today;
+}
+
+export function claimDailyAttendance() {
+  const today = getLocalDateKey();
+  if (!state.attendance) state.attendance = { streak: 0, lastClaimDate: null };
+  if (state.attendance.lastClaimDate === today) {
+    return { ok: false, error: '오늘 출석 보상은 이미 받았습니다!' };
+  }
+
+  const nextDayIdx = (state.attendance.streak || 0) % ATTENDANCE_REWARDS.length;
+  const reward = ATTENDANCE_REWARDS[nextDayIdx];
+  const unlockedIdx = Math.min(17, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+  const regionScale = [1, 2, 4, 8, 16, 32, 65, 130, 260, 520, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000][unlockedIdx] || 1;
+  const scaledGold = Math.round((reward.gold || 0) * regionScale);
+
+  state.attendance.streak = nextDayIdx + 1;
+  state.attendance.lastClaimDate = today;
+
+  if (scaledGold > 0) {
+    state.gold += scaledGold;
+    state.stats.totalEarned = (state.stats.totalEarned || 0) + scaledGold;
+  }
+  if (reward.baits) {
+    for (const [bId, cnt] of Object.entries(reward.baits)) {
+      state.baits[bId] = Math.min(BAIT_MAX, (state.baits[bId] || 0) + cnt);
+    }
+  }
+  if (reward.specialItems) {
+    if (!state.specialItems) state.specialItems = {};
+    for (const [itemId, cnt] of Object.entries(reward.specialItems)) {
+      state.specialItems[itemId] = Math.min(99, (state.specialItems[itemId] || 0) + cnt);
+    }
+  }
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, reward, scaledGold, streak: state.attendance.streak };
+}
+
+export function getOfflineRewardInfo() {
+  const now = Date.now();
+  const last = state.lastActiveAt || now;
+  const elapsedMin = Math.floor((now - last) / 60000);
+  if (elapsedMin < 5) return null;
+
+  const cappedMin = Math.min(720, elapsedMin); // 최대 12시간
+  const unlockedIdx = Math.min(17, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+  const perMinTable = [15, 35, 80, 180, 400, 900, 2000, 4500, 10000, 22000, 50000, 110000, 250000, 550000, 1200000, 2500000, 5500000, 12000000];
+  const perMin = perMinTable[unlockedIdx] || 15;
+  const gold = cappedMin * perMin;
+  return { elapsedMin: cappedMin, gold };
+}
+
+export function claimOfflineReward(goldAmount) {
+  if (goldAmount > 0) {
+    state.gold += goldAmount;
+    state.stats.totalEarned = (state.stats.totalEarned || 0) + goldAmount;
+  }
+  state.lastActiveAt = Date.now();
+  saveGame();
+  updateTopbar();
 }
 
 
