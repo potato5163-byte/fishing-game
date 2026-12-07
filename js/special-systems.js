@@ -818,16 +818,16 @@ export function showExpeditionModal() {
     }
   }
 
-  // 배에 따른 보너스 계산 (BOATS 실제 ID 기준)
+  // 배에 따른 보너스 계산 (BOATS 실제 ID 기준, 최대 +50% 상한)
   const EXPEDITION_BOAT_BONUS = {
     wood_raft: 0,
-    fishing_boat: 10,
-    speed_boat: 25,
-    luxury_yacht: 50,
-    hover_craft: 90,
-    hyperion_mothership: 140,
-    dimension_ark: 200,
-    quantum_mothership: 300,
+    fishing_boat: 5,
+    speed_boat: 10,
+    luxury_yacht: 18,
+    hover_craft: 26,
+    hyperion_mothership: 34,
+    dimension_ark: 42,
+    quantum_mothership: 50,
   };
   const boatSpeedBonus = EXPEDITION_BOAT_BONUS[state.equippedBoat] || 0;
   let expMult = 1;
@@ -879,7 +879,7 @@ export function showExpeditionModal() {
                   ? `<button id="btn-claim-expedition" class="btn-primary" style="width: 100%; height: 48px; background: #059669; font-weight: 800; font-size: 15px;">🎁 탐험 보상 수령하기</button>`
                   : `
                     <div style="display: flex; gap: 8px;">
-                      <button id="btn-rush-expedition" class="btn-primary" style="flex: 1; height: 42px; background: #0284c7; font-size: 13px; font-weight: 700;">⚡ 빠른 귀환 (${formatGold(10000 * (exp.mult || 1))}G)</button>
+                      <button id="btn-rush-expedition" class="btn-primary" style="flex: 1; height: 42px; background: #0284c7; font-size: 13px; font-weight: 700;">⚡ 빠른 귀환 (${formatGold(Math.round(activeCourse.cost * (exp.mult || 1) * 1.5))}G)</button>
                       <button id="btn-cancel-expedition" class="btn-secondary" style="flex: 1; height: 42px; font-size: 13px;">원정 철수</button>
                     </div>
                   `
@@ -956,9 +956,10 @@ export function showExpeditionModal() {
     claimExpeditionRewards();
   });
 
-  // 빠른 귀환 버튼
+  // 빠른 귀환 버튼 (원정 비용의 150% 과금으로 즉시 완료 돈 복사 차단)
   document.getElementById('btn-rush-expedition')?.addEventListener('click', () => {
-    const rushCost = 10000 * (state.expeditionData?.mult || 1);
+    const rushCourse = EXPEDITION_COURSES.find((c) => c.id === state.expeditionData?.courseId) || EXPEDITION_COURSES[0];
+    const rushCost = Math.round(rushCourse.cost * (state.expeditionData?.mult || 1) * 1.5);
     if (state.gold < rushCost) {
       showToast(`빠른 귀환 연료비(${formatGold(rushCost)}G)가 부족합니다.`);
       return;
@@ -1014,13 +1015,13 @@ function claimExpeditionRewards() {
   const course = EXPEDITION_COURSES.find((c) => c.id === exp.courseId) || EXPEDITION_COURSES[0];
   const EXPEDITION_BOAT_BONUS = {
     wood_raft: 0,
-    fishing_boat: 10,
-    speed_boat: 25,
-    luxury_yacht: 50,
-    hover_craft: 90,
-    hyperion_mothership: 140,
-    dimension_ark: 200,
-    quantum_mothership: 300,
+    fishing_boat: 5,
+    speed_boat: 10,
+    luxury_yacht: 18,
+    hover_craft: 26,
+    hyperion_mothership: 34,
+    dimension_ark: 42,
+    quantum_mothership: 50,
   };
   const boatBonusPct = EXPEDITION_BOAT_BONUS[state.equippedBoat] || 0;
   const mult = exp.mult || 1;

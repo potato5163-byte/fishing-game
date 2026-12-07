@@ -1,5 +1,5 @@
 import { BIRDS, GUNS, GUN_ORDER, RARITIES, BIRD_MILESTONES } from './data.js';
-import { state, addGold, spendGold, buyGun, equipGun, recordBirdCatch, claimBirdMilestone } from './state.js';
+import { state, addGold, spendGold, buyGun, equipGun, recordBirdCatch, claimBirdMilestone, getHuntingEnergy, useHuntingEnergy, HUNTING_ENERGY_MAX } from './state.js';
 import { formatGold } from './utils.js';
 import { showToast } from './ui.js';
 import { playSound, vibrate } from './sound.js';
@@ -158,6 +158,9 @@ function renderArenaTab(gun) {
         <div style="font-size: 11px; color: #64748b;">
           공격력 <strong>${gun.damage}</strong> · 탄약비 <strong>${gun.ammoCost === 0 ? '무료' : formatGold(gun.ammoCost) + 'G/발'}</strong> · 콤보 <strong id="hunt-combo-txt" style="color: #ea580c;">0</strong>
         </div>
+        <div style="font-size: 11px; color: #0284c7; font-weight: 700; margin-top: 2px;">
+          ⚡ 사냥 에너지: <strong id="hunt-energy-txt">${getHuntingEnergy()}/${HUNTING_ENERGY_MAX}</strong> (물고기 1마리당 +3 회복)
+        </div>
       </div>
       <div style="display: flex; align-items: center; gap: 6px;">
         <div id="hunt-ammo-txt" style="font-size: 13px; font-weight: 900; color: #0284c7;" class="tabular-nums">${ammoInMag}/${gun.magSize}</div>
@@ -188,12 +191,14 @@ function updateAmmoHud() {
   const ammoEl = document.getElementById('hunt-ammo-txt');
   const comboEl = document.getElementById('hunt-combo-txt');
   const goldEl = document.getElementById('hunt-gold-display');
+  const energyEl = document.getElementById('hunt-energy-txt');
   if (ammoEl) {
     ammoEl.textContent = isReloading ? '장전중...' : `${ammoInMag}/${gun.magSize}`;
     ammoEl.style.color = isReloading ? '#ea580c' : '#0284c7';
   }
   if (comboEl) comboEl.textContent = String(comboCount);
   if (goldEl) goldEl.textContent = `${formatGold(state.gold)}G`;
+  if (energyEl) energyEl.textContent = `${getHuntingEnergy()}/${HUNTING_ENERGY_MAX}`;
 }
 
 function handleStageFire(e, stage) {
@@ -203,10 +208,15 @@ function handleStageFire(e, stage) {
     startReload();
     return;
   }
+  if (getHuntingEnergy() <= 0) {
+    showToast('⚡ 사냥 에너지가 부족합니다! 낚시로 물고기를 잡으면(+3) 충전됩니다.');
+    return;
+  }
   if (gun.ammoCost > 0 && !spendGold(gun.ammoCost)) {
     showToast(`탄약비(${formatGold(gun.ammoCost)}G)가 부족합니다!`);
     return;
   }
+  useHuntingEnergy();
 
   const rect = stage.getBoundingClientRect();
   const x = e.clientX - rect.left;

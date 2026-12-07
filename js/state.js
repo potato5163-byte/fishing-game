@@ -60,6 +60,8 @@ export function createNewState() {
     ownedGuns: ['slingshot'], // 소유한 총기 목록
     birdCollection: {}, // 조류 도감 { bird_sparrow: { count: 1, firstCaughtAt: ... } }
     claimedBirdMilestones: [], // 수령한 조류 도감 낚시 보상 ID 목록
+    huntingEnergy: 30,
+    huntingEnergyUpdatedAt: Date.now(),
     tutorialDone: false,
     attendance: { streak: 0, lastClaimDate: null },
     lastActiveAt: Date.now(),
@@ -195,6 +197,8 @@ export function saveGame() {
     ownedGuns: state.ownedGuns || ['slingshot'],
     birdCollection: state.birdCollection || {},
     claimedBirdMilestones: state.claimedBirdMilestones || [],
+    huntingEnergy: typeof state.huntingEnergy === 'number' ? state.huntingEnergy : 30,
+    huntingEnergyUpdatedAt: state.huntingEnergyUpdatedAt || Date.now(),
     tutorialDone: Boolean(state.tutorialDone),
     attendance: state.attendance || { streak: 0, lastClaimDate: null },
     lastActiveAt: Date.now(),
@@ -341,6 +345,8 @@ function sanitizeSavedData(d) {
   if (!d.equippedGun || !GUNS[d.equippedGun]) d.equippedGun = 'slingshot';
   if (!d.birdCollection || typeof d.birdCollection !== 'object') d.birdCollection = {};
   if (!Array.isArray(d.claimedBirdMilestones)) d.claimedBirdMilestones = [];
+  if (typeof d.huntingEnergy !== 'number') d.huntingEnergy = 30;
+  if (typeof d.huntingEnergyUpdatedAt !== 'number') d.huntingEnergyUpdatedAt = Date.now();
   if (typeof d.tutorialDone !== 'boolean') d.tutorialDone = true; // 기존 세이브 유저는 튜토리얼 스킵
   if (!d.attendance || typeof d.attendance !== 'object') d.attendance = { streak: 0, lastClaimDate: null };
   if (typeof d.lastActiveAt !== 'number') d.lastActiveAt = Date.now();
@@ -414,6 +420,7 @@ export function resetGame() {
 export function addFishToBag(item) {
   state.bag.unshift(item);
   state.stats.totalCaught = (state.stats.totalCaught || 0) + 1;
+  addHuntingEnergy(3);
   saveGame();
   updateTopbar();
 }
@@ -1852,6 +1859,35 @@ export function claimOfflineReward(goldAmount) {
   state.lastActiveAt = Date.now();
   saveGame();
   updateTopbar();
+}
+
+export const HUNTING_ENERGY_MAX = 30;
+
+export function getHuntingEnergy() {
+  const now = Date.now();
+  if (typeof state.huntingEnergy !== 'number') state.huntingEnergy = HUNTING_ENERGY_MAX;
+  const last = state.huntingEnergyUpdatedAt || now;
+  const regen = Math.floor((now - last) / 60000);
+  if (regen > 0) {
+    state.huntingEnergy = Math.min(HUNTING_ENERGY_MAX, state.huntingEnergy + regen);
+    state.huntingEnergyUpdatedAt = now;
+  }
+  return state.huntingEnergy;
+}
+
+export function useHuntingEnergy() {
+  const cur = getHuntingEnergy();
+  if (cur <= 0) return false;
+  state.huntingEnergy = cur - 1;
+  state.huntingEnergyUpdatedAt = Date.now();
+  saveGame();
+  return true;
+}
+
+export function addHuntingEnergy(amount = 3) {
+  const cur = getHuntingEnergy();
+  state.huntingEnergy = Math.min(HUNTING_ENERGY_MAX, cur + amount);
+  state.huntingEnergyUpdatedAt = Date.now();
 }
 
 
