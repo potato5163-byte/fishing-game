@@ -182,6 +182,142 @@
   line-height: 1.1;
 }
 
+.tab-svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ========================================================
+   타이틀 인트로 화면 (시작하기 / 이어하기)
+======================================================== */
+.title-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  background: linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 48%, #7DD3FC 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px;
+  overflow: hidden;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.title-screen.is-hidden {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.title-bg-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 46%;
+  pointer-events: none;
+}
+
+.title-hero {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.title-emblem-wrap {
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 14px 32px rgba(2, 132, 199, 0.25), 0 4px 0 rgba(255, 255, 255, 0.9);
+  animation: title-bob 2.6s ease-in-out infinite;
+  margin-bottom: 14px;
+}
+
+.title-emblem-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  display: block;
+}
+
+@keyframes title-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+.title-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: #0369A1;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  margin-bottom: 8px;
+}
+
+.title-logo {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+  color: #0C4A6E;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9);
+}
+
+.title-subtitle {
+  margin: 6px 0 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #075985;
+}
+
+.title-save-summary {
+  width: 100%;
+  background: rgba(255, 253, 248, 0.92);
+  border: 2px solid #FFFFFF;
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 20px rgba(12, 74, 110, 0.12);
+  font-size: 12px;
+  font-weight: 700;
+  color: #1E293B;
+  line-height: 1.5;
+}
+
+.title-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title-confirm-card {
+  width: 100%;
+  margin-top: 12px;
+  background: #FFF7ED;
+  border: 2px solid #FDBA74;
+  border-radius: 18px;
+  padding: 12px;
+  box-shadow: 0 8px 20px rgba(154, 52, 18, 0.14);
+}
+
 .tab-label {
   font-size: 11px;
   font-weight: 700;
@@ -211,11 +347,31 @@
   position: relative;
 }
 
-.color-block.block-mint { background-color: var(--block-mint); color: var(--color-ink); }
-.color-block.block-lime { background-color: var(--block-lime); color: var(--color-ink); }
-.color-block.block-lilac { background-color: var(--block-lilac); color: var(--color-ink); }
-.color-block.block-cream { background-color: var(--block-cream); color: var(--color-ink); }
-.color-block.block-pink { background-color: var(--block-pink); color: var(--color-ink); }
+.color-block.block-mint {
+  background-color: var(--block-mint);
+  color: var(--color-ink);
+}
+
+.color-block.block-lime {
+  background-color: var(--block-lime);
+  color: var(--color-ink);
+}
+
+.color-block.block-lilac {
+  background-color: var(--block-lilac);
+  color: var(--color-ink);
+}
+
+.color-block.block-cream {
+  background-color: var(--block-cream);
+  color: var(--color-ink);
+}
+
+.color-block.block-pink {
+  background-color: var(--block-pink);
+  color: var(--color-ink);
+}
+
 .color-block.block-navy {
   background-color: var(--block-navy);
   color: var(--color-inverse-ink);
@@ -305,10 +461,22 @@
   color: var(--color-ink);
 }
 
-.badge-rarity.rarity-common { background-color: var(--rarity-common); }
-.badge-rarity.rarity-rare { background-color: var(--rarity-rare); }
-.badge-rarity.rarity-epic { background-color: var(--rarity-epic); }
-.badge-rarity.rarity-legendary { background-color: var(--rarity-legendary); }
+.badge-rarity.rarity-common {
+  background-color: var(--rarity-common);
+}
+
+.badge-rarity.rarity-rare {
+  background-color: var(--rarity-rare);
+}
+
+.badge-rarity.rarity-epic {
+  background-color: var(--rarity-epic);
+}
+
+.badge-rarity.rarity-legendary {
+  background-color: var(--rarity-legendary);
+}
+
 .badge-rarity.rarity-mythic {
   background: linear-gradient(135deg, #FF007F, #7928CA, #00DFD8);
   color: #FFFFFF !important;
@@ -318,16 +486,23 @@
 }
 
 @keyframes mythic-pulse {
-  from { filter: drop-shadow(0 0 2px #FF007F); }
-  to { filter: drop-shadow(0 0 8px #00DFD8); }
+  from {
+    filter: drop-shadow(0 0 2px #FF007F);
+  }
+
+  to {
+    filter: drop-shadow(0 0 8px #00DFD8);
+  }
 }
 
 .fishing-scene.region-volcano {
   background: linear-gradient(to bottom, var(--region-volcano-top) 0%, var(--region-volcano-top) 45%, var(--region-volcano-bottom) 45%, var(--region-volcano-bottom) 100%);
 }
+
 .fishing-scene.region-timewarp {
   background: linear-gradient(to bottom, var(--region-timewarp-top) 0%, var(--region-timewarp-top) 45%, var(--region-timewarp-bottom) 45%, var(--region-timewarp-bottom) 100%);
 }
+
 .fishing-scene.region-sky_ocean {
   background: linear-gradient(to bottom, var(--region-sky_ocean-top) 0%, var(--region-sky_ocean-top) 45%, var(--region-sky_ocean-bottom) 45%, var(--region-sky_ocean-bottom) 100%);
 }
@@ -335,9 +510,11 @@
 .region-card.region-volcano {
   background: linear-gradient(to bottom, var(--region-volcano-top), var(--region-volcano-bottom));
 }
+
 .region-card.region-timewarp {
   background: linear-gradient(to bottom, var(--region-timewarp-top), var(--region-timewarp-bottom));
 }
+
 .region-card.region-sky_ocean {
   background: linear-gradient(to bottom, var(--region-sky_ocean-top), var(--region-sky_ocean-bottom));
 }
@@ -348,12 +525,14 @@
   left: 20%;
   font-size: 24px;
 }
+
 .deco-timewarp {
   position: absolute;
   top: 30%;
   right: 15%;
   font-size: 26px;
 }
+
 .deco-sky_ocean {
   position: absolute;
   top: 15%;
@@ -377,8 +556,15 @@
 }
 
 @keyframes mythic-rotate {
-  0% { transform: scale(1) rotate(-8deg); filter: drop-shadow(0 0 10px #FF0055); }
-  100% { transform: scale(1.2) rotate(8deg); filter: drop-shadow(0 0 25px #00DFD8); }
+  0% {
+    transform: scale(1) rotate(-8deg);
+    filter: drop-shadow(0 0 10px #FF0055);
+  }
+
+  100% {
+    transform: scale(1.2) rotate(8deg);
+    filter: drop-shadow(0 0 25px #00DFD8);
+  }
 }
 
 /* ========================================================
@@ -414,7 +600,7 @@
   left: -50%;
   width: 200%;
   height: 200%;
-  background: linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.05) 40%, rgba(255,255,255,0.4) 50%, rgba(255,255,255,0) 60%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0.4) 50%, rgba(255, 255, 255, 0) 60%);
   transform: rotate(30deg);
   pointer-events: none;
   opacity: 0;
@@ -427,8 +613,13 @@
 }
 
 @keyframes card-holo-shine {
-  0% { transform: translateY(-30%) rotate(30deg); }
-  100% { transform: translateY(30%) rotate(30deg); }
+  0% {
+    transform: translateY(-30%) rotate(30deg);
+  }
+
+  100% {
+    transform: translateY(30%) rotate(30deg);
+  }
 }
 
 /* 등급별 럭셔리 카드 프레임 */
@@ -463,9 +654,20 @@
 }
 
 @keyframes card-mythic-pulse {
-  0% { border-color: #ec4899; box-shadow: 0 0 15px rgba(236, 72, 153, 0.4); }
-  50% { border-color: #8b5cf6; box-shadow: 0 0 20px rgba(139, 92, 246, 0.5); }
-  100% { border-color: #06b6d4; box-shadow: 0 0 15px rgba(6, 182, 212, 0.4); }
+  0% {
+    border-color: #ec4899;
+    box-shadow: 0 0 15px rgba(236, 72, 153, 0.4);
+  }
+
+  50% {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.5);
+  }
+
+  100% {
+    border-color: #06b6d4;
+    box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+  }
 }
 
 .collection-card-emoji-box {
@@ -491,52 +693,61 @@
   border: 1.5px solid #38bdf8;
   color: #0369a1;
 }
+
 .theme-river {
   background: radial-gradient(circle, #ccfbf1 0%, #99f6e4 100%);
   border: 1.5px solid #2dd4bf;
   color: #0f766e;
 }
+
 .theme-sea {
   background: radial-gradient(circle, #dbeafe 0%, #bfdbfe 100%);
   border: 1.5px solid #60a5fa;
   color: #1d4ed8;
 }
+
 .theme-abyss {
   background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
   border: 1.5px solid #06b6d4;
   color: #22d3ee;
   box-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
 }
+
 .theme-glacier {
   background: radial-gradient(circle, #f0fdfa 0%, #cffafe 100%);
   border: 1.5px solid #a5f3fc;
   color: #0891b2;
   box-shadow: 0 0 8px rgba(165, 243, 252, 0.5);
 }
+
 .theme-palace {
   background: radial-gradient(circle, #fef3c7 0%, #fde68a 100%);
   border: 1.5px solid #f59e0b;
   color: #b45309;
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
 }
+
 .theme-nebula {
   background: radial-gradient(circle, #312e81 0%, #1e1b4b 100%);
   border: 1.5px solid #a855f7;
   color: #c084fc;
   box-shadow: 0 0 10px rgba(168, 85, 247, 0.4);
 }
+
 .theme-volcano {
   background: radial-gradient(circle, #450a0a 0%, #1c1917 100%);
   border: 1.5px solid #ef4444;
   color: #f87171;
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
 }
+
 .theme-timewarp {
   background: radial-gradient(circle, #3b0764 0%, #172554 100%);
   border: 1.5px solid #ec4899;
   color: #f472b6;
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.4);
 }
+
 .theme-sky_ocean {
   background: radial-gradient(circle, #fffbeb 0%, #fef08a 100%);
   border: 1.5px solid #eab308;
@@ -562,7 +773,7 @@
   height: 140px;
   border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
   border: 2px dashed #f59e0b;
   background: #fffbeb;
   display: flex;
@@ -636,7 +847,7 @@
   padding: 16px;
   border-radius: var(--radius-lg);
   border: 4px solid #f59e0b;
-  box-shadow: inset 0 4px 12px rgba(0,0,0,0.6), 0 6px 20px rgba(245, 158, 11, 0.3);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.6), 0 6px 20px rgba(245, 158, 11, 0.3);
 }
 
 .slot-reel {
@@ -648,7 +859,7 @@
   align-items: center;
   justify-content: center;
   font-size: 40px;
-  box-shadow: inset 0 4px 8px rgba(0,0,0,0.25);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.25);
   border: 2px solid #cbd5e1;
   transition: transform 0.1s ease;
 }
@@ -658,8 +869,15 @@
 }
 
 @keyframes reel-blur {
-  0% { transform: translateY(-3px); filter: blur(1px); }
-  100% { transform: translateY(3px); filter: blur(2px); }
+  0% {
+    transform: translateY(-3px);
+    filter: blur(1px);
+  }
+
+  100% {
+    transform: translateY(3px);
+    filter: blur(2px);
+  }
 }
 
 
@@ -677,7 +895,7 @@
 }
 
 .rarity-mythic-card .collection-card-emoji-box {
-  background: linear-gradient(135deg, rgba(255,0,127,0.15), rgba(0,223,216,0.15));
+  background: linear-gradient(135deg, rgba(255, 0, 127, 0.15), rgba(0, 223, 216, 0.15));
 }
 
 .collection-card-count-badge {
@@ -753,7 +971,7 @@
   font-size: 28px;
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 
 .mythic-cutscene-sub {
@@ -763,18 +981,35 @@
 }
 
 @keyframes cutscene-in {
-  from { opacity: 0; transform: scale(1.15); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes halo-rotate {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes fish-bounce {
-  from { transform: translateY(0); }
-  to { transform: translateY(-12px); }
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-12px);
+  }
 }
 
 /* ========================================================
@@ -806,9 +1041,11 @@
 .fishing-scene.region-glacier {
   background: linear-gradient(to bottom, var(--region-glacier-top) 0%, var(--region-glacier-top) 45%, var(--region-glacier-bottom) 45%, var(--region-glacier-bottom) 100%);
 }
+
 .fishing-scene.region-palace {
   background: linear-gradient(to bottom, var(--region-palace-top) 0%, var(--region-palace-top) 45%, var(--region-palace-bottom) 45%, var(--region-palace-bottom) 100%);
 }
+
 .fishing-scene.region-nebula {
   background: linear-gradient(to bottom, var(--region-nebula-top) 0%, var(--region-nebula-top) 45%, var(--region-nebula-bottom) 45%, var(--region-nebula-bottom) 100%);
 }
@@ -816,9 +1053,11 @@
 .region-card.region-glacier {
   background: linear-gradient(to bottom, var(--region-glacier-top), var(--region-glacier-bottom));
 }
+
 .region-card.region-palace {
   background: linear-gradient(to bottom, var(--region-palace-top), var(--region-palace-bottom));
 }
+
 .region-card.region-nebula {
   background: linear-gradient(to bottom, var(--region-nebula-top), var(--region-nebula-bottom));
 }
@@ -830,12 +1069,14 @@
   left: 15%;
   font-size: 22px;
 }
+
 .deco-palace {
   position: absolute;
   top: 50%;
   left: 18%;
   font-size: 26px;
 }
+
 .deco-nebula {
   position: absolute;
   top: 25%;
@@ -845,14 +1086,31 @@
 
 /* 화면 흔들림 효과 (입질) */
 .screen-shake {
-  animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+  animation: shake 0.3s cubic-bezier(.36, .07, .19, .97) both;
 }
 
 @keyframes shake {
-  10%, 90% { transform: translate3d(-2px, 0, 0); }
-  20%, 80% { transform: translate3d(4px, 0, 0); }
-  30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
-  40%, 60% { transform: translate3d(6px, 0, 0); }
+
+  10%,
+  90% {
+    transform: translate3d(-2px, 0, 0);
+  }
+
+  20%,
+  80% {
+    transform: translate3d(4px, 0, 0);
+  }
+
+  30%,
+  50%,
+  70% {
+    transform: translate3d(-6px, 0, 0);
+  }
+
+  40%,
+  60% {
+    transform: translate3d(6px, 0, 0);
+  }
 }
 
 /* 날씨 시각 효과 */
@@ -860,15 +1118,20 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: repeating-linear-gradient(105deg, rgba(255,255,255,0) 0, rgba(255,255,255,0) 8px, rgba(255,255,255,0.3) 9px, rgba(255,255,255,0) 10px);
+  background: repeating-linear-gradient(105deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, 0) 8px, rgba(255, 255, 255, 0.3) 9px, rgba(255, 255, 255, 0) 10px);
   animation: rain-fall 0.25s linear infinite;
   pointer-events: none;
   z-index: 3;
 }
 
 @keyframes rain-fall {
-  from { background-position: 0 0; }
-  to { background-position: -20px 60px; }
+  from {
+    background-position: 0 0;
+  }
+
+  to {
+    background-position: -20px 60px;
+  }
 }
 
 .fishing-scene.weather-foggy::after {
@@ -908,16 +1171,25 @@
 }
 
 @keyframes confetti-fall {
-  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(105vh) rotate(720deg);
+    opacity: 0;
+  }
 }
 
 .fishing-scene.region-river {
   background: linear-gradient(to bottom, var(--region-river-top) 0%, var(--region-river-top) 45%, var(--region-river-bottom) 45%, var(--region-river-bottom) 100%);
 }
+
 .fishing-scene.region-sea {
   background: linear-gradient(to bottom, var(--region-sea-top) 0%, var(--region-sea-top) 45%, var(--region-sea-bottom) 45%, var(--region-sea-bottom) 100%);
 }
+
 .fishing-scene.region-abyss {
   background: linear-gradient(to bottom, var(--region-abyss-top) 0%, var(--region-abyss-top) 45%, var(--region-abyss-bottom) 45%, var(--region-abyss-bottom) 100%);
 }
@@ -950,7 +1222,7 @@
 
 .scenery-lake {
   background: radial-gradient(circle at 80% 25%, rgba(254, 240, 138, 0.4) 0%, transparent 40%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,90 Q70,40 140,85 T280,75 T420,80 T500,90 L500,120 Z" fill="%232b5368" opacity="0.35"/><path d="M0,120 L0,100 Q60,70 120,95 T260,90 T380,85 T500,105 L500,120 Z" fill="%231d3f52" opacity="0.55"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,90 Q70,40 140,85 T280,75 T420,80 T500,90 L500,120 Z" fill="%232b5368" opacity="0.35"/><path d="M0,120 L0,100 Q60,70 120,95 T260,90 T380,85 T500,105 L500,120 Z" fill="%231d3f52" opacity="0.55"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
@@ -961,13 +1233,13 @@
 
 .scenery-sea {
   background: radial-gradient(circle at 50% 30%, rgba(255, 237, 213, 0.5) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,105 Q125,85 250,105 T500,105 L500,120 Z" fill="%23005f73" opacity="0.5"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,105 Q125,85 250,105 T500,105 L500,120 Z" fill="%23005f73" opacity="0.5"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-abyss {
   background: radial-gradient(circle at 50% 60%, rgba(6, 182, 212, 0.25) 0%, transparent 70%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M30,120 L30,40 L60,120 M120,120 L130,20 L150,120 M320,120 L330,35 L350,120 M420,120 L430,50 L450,120" stroke="%2306b6d4" stroke-width="4" stroke-linecap="round" opacity="0.3"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M30,120 L30,40 L60,120 M120,120 L130,20 L150,120 M320,120 L330,35 L350,120 M420,120 L430,50 L450,120" stroke="%2306b6d4" stroke-width="4" stroke-linecap="round" opacity="0.3"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
@@ -978,19 +1250,19 @@
 
 .scenery-palace {
   background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.4) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M60,120 L60,60 Q90,40 120,60 L120,120 M200,120 L200,30 Q250,10 300,30 L300,120 M380,120 L380,60 Q410,40 440,60 L440,120" fill="%23d97706" opacity="0.35"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M60,120 L60,60 Q90,40 120,60 L120,120 M200,120 L200,30 Q250,10 300,30 L300,120 M380,120 L380,60 Q410,40 440,60 L440,120" fill="%23d97706" opacity="0.35"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-nebula {
   background: radial-gradient(circle at 75% 30%, rgba(192, 132, 252, 0.5) 0%, transparent 50%),
-              radial-gradient(circle at 20% 60%, rgba(56, 189, 248, 0.4) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><circle cx="40" cy="30" r="1.5" fill="%23fff"/><circle cx="120" cy="50" r="2" fill="%23c084fc"/><circle cx="220" cy="20" r="1.5" fill="%23fff"/><circle cx="340" cy="40" r="2.5" fill="%2338bdf8"/><circle cx="460" cy="25" r="1.5" fill="%23fff"/></svg>') repeat;
+    radial-gradient(circle at 20% 60%, rgba(56, 189, 248, 0.4) 0%, transparent 60%),
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><circle cx="40" cy="30" r="1.5" fill="%23fff"/><circle cx="120" cy="50" r="2" fill="%23c084fc"/><circle cx="220" cy="20" r="1.5" fill="%23fff"/><circle cx="340" cy="40" r="2.5" fill="%2338bdf8"/><circle cx="460" cy="25" r="1.5" fill="%23fff"/></svg>') repeat;
 }
 
 .scenery-volcano {
   background: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.5) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><polygon points="0,120 100,50 140,55 200,120 280,40 330,45 420,120 500,60 500,120" fill="%237f1d1d" opacity="0.55"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><polygon points="0,120 100,50 140,55 200,120 280,40 330,45 420,120 500,60 500,120" fill="%237f1d1d" opacity="0.55"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
@@ -1000,37 +1272,37 @@
 
 .scenery-sky_ocean {
   background: radial-gradient(circle at 50% 20%, rgba(253, 224, 71, 0.6) 0%, transparent 55%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,90 Q60,70 120,90 Q180,60 240,90 Q300,70 360,90 Q430,60 500,90 L500,120 Z" fill="%23ffffff" opacity="0.5"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,90 Q60,70 120,90 Q180,60 240,90 Q300,70 360,90 Q430,60 500,90 L500,120 Z" fill="%23ffffff" opacity="0.5"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-rift {
   background: radial-gradient(circle at 30% 40%, rgba(168, 85, 247, 0.5) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><polygon points="20,120 40,40 60,120 140,20 180,120 300,50 340,120 420,30 460,120" fill="%23a855f7" opacity="0.4"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><polygon points="20,120 40,40 60,120 140,20 180,120 300,50 340,120 420,30 460,120" fill="%23a855f7" opacity="0.4"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-horizon {
   background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.95) 0%, rgba(30, 27, 75, 0.8) 50%, transparent 75%),
-              conic-gradient(from 0deg at 50% 50%, #f59e0b, #ef4444, #3b82f6, #f59e0b);
+    conic-gradient(from 0deg at 50% 50%, #f59e0b, #ef4444, #3b82f6, #f59e0b);
   filter: blur(1px);
 }
 
 .scenery-atlantis {
   background: radial-gradient(circle at 50% 20%, rgba(45, 212, 191, 0.4) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M40,120 L40,30 L80,30 L80,120 M140,120 L140,10 L180,10 L180,120 M260,120 L260,40 L300,40 L300,120 M380,120 L380,20 L420,20 L420,120" stroke="%232dd4bf" stroke-width="6" fill="none" opacity="0.45"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M40,120 L40,30 L80,30 L80,120 M140,120 L140,10 L180,10 L180,120 M260,120 L260,40 L300,40 L300,120 M380,120 L380,20 L420,20 L420,120" stroke="%232dd4bf" stroke-width="6" fill="none" opacity="0.45"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-chronos {
   background: radial-gradient(circle at 70% 30%, rgba(244, 114, 182, 0.5) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><circle cx="80" cy="60" r="30" stroke="%23f472b6" stroke-width="3" fill="none" opacity="0.4"/><circle cx="250" cy="50" r="45" stroke="%23c084fc" stroke-width="4" fill="none" opacity="0.4"/><circle cx="420" cy="70" r="25" stroke="%23f472b6" stroke-width="3" fill="none" opacity="0.4"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><circle cx="80" cy="60" r="30" stroke="%23f472b6" stroke-width="3" fill="none" opacity="0.4"/><circle cx="250" cy="50" r="45" stroke="%23c084fc" stroke-width="4" fill="none" opacity="0.4"/><circle cx="420" cy="70" r="25" stroke="%23f472b6" stroke-width="3" fill="none" opacity="0.4"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-genesis {
   background: radial-gradient(circle at 50% 10%, rgba(254, 240, 138, 0.8) 0%, rgba(56, 189, 248, 0.5) 50%, transparent 80%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,70 Q125,30 250,70 T500,70 L500,120 Z" fill="%23ffffff" opacity="0.75"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 L0,70 Q125,30 250,70 T500,70 L500,120 Z" fill="%23ffffff" opacity="0.75"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
@@ -1069,6 +1341,7 @@
     transform: translate(0, 0) scale(1);
     opacity: 1;
   }
+
   100% {
     transform: translate(var(--dx), var(--dy)) scale(0.2);
     opacity: 0;
@@ -1095,13 +1368,27 @@
 }
 
 @keyframes gacha-fade-in {
-  from { opacity: 0; transform: scale(1.08); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 @keyframes gacha-fade-out {
-  from { opacity: 1; transform: scale(1); }
-  to { opacity: 0; transform: scale(0.95); }
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
 }
 
 .gacha-god-rays {
@@ -1109,55 +1396,56 @@
   width: 480px;
   height: 480px;
   border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(251, 191, 36, 0.35) 0deg 20deg,
-    transparent 20deg 45deg,
-    rgba(251, 191, 36, 0.35) 45deg 65deg,
-    transparent 65deg 90deg,
-    rgba(251, 191, 36, 0.35) 90deg 110deg,
-    transparent 110deg 135deg,
-    rgba(251, 191, 36, 0.35) 135deg 155deg,
-    transparent 155deg 180deg,
-    rgba(251, 191, 36, 0.35) 180deg 200deg,
-    transparent 200deg 225deg,
-    rgba(251, 191, 36, 0.35) 225deg 245deg,
-    transparent 245deg 270deg,
-    rgba(251, 191, 36, 0.35) 270deg 290deg,
-    transparent 290deg 315deg,
-    rgba(251, 191, 36, 0.35) 315deg 335deg,
-    transparent 335deg 360deg
-  );
+  background: conic-gradient(from 0deg,
+      rgba(251, 191, 36, 0.35) 0deg 20deg,
+      transparent 20deg 45deg,
+      rgba(251, 191, 36, 0.35) 45deg 65deg,
+      transparent 65deg 90deg,
+      rgba(251, 191, 36, 0.35) 90deg 110deg,
+      transparent 110deg 135deg,
+      rgba(251, 191, 36, 0.35) 135deg 155deg,
+      transparent 155deg 180deg,
+      rgba(251, 191, 36, 0.35) 180deg 200deg,
+      transparent 200deg 225deg,
+      rgba(251, 191, 36, 0.35) 225deg 245deg,
+      transparent 245deg 270deg,
+      rgba(251, 191, 36, 0.35) 270deg 290deg,
+      transparent 290deg 315deg,
+      rgba(251, 191, 36, 0.35) 315deg 335deg,
+      transparent 335deg 360deg);
   animation: god-ray-spin 12s linear infinite;
   pointer-events: none;
   filter: blur(4px);
 }
 
 .gacha-cutscene-overlay.is-hidden-fish .gacha-god-rays {
-  background: conic-gradient(
-    from 0deg,
-    rgba(168, 85, 247, 0.45) 0deg 20deg,
-    transparent 20deg 45deg,
-    rgba(236, 72, 153, 0.45) 45deg 65deg,
-    transparent 65deg 90deg,
-    rgba(168, 85, 247, 0.45) 90deg 110deg,
-    transparent 110deg 135deg,
-    rgba(236, 72, 153, 0.45) 135deg 155deg,
-    transparent 155deg 180deg,
-    rgba(168, 85, 247, 0.45) 180deg 200deg,
-    transparent 200deg 225deg,
-    rgba(236, 72, 153, 0.45) 225deg 245deg,
-    transparent 245deg 270deg,
-    rgba(168, 85, 247, 0.45) 270deg 290deg,
-    transparent 290deg 315deg,
-    rgba(236, 72, 153, 0.45) 315deg 335deg,
-    transparent 335deg 360deg
-  );
+  background: conic-gradient(from 0deg,
+      rgba(168, 85, 247, 0.45) 0deg 20deg,
+      transparent 20deg 45deg,
+      rgba(236, 72, 153, 0.45) 45deg 65deg,
+      transparent 65deg 90deg,
+      rgba(168, 85, 247, 0.45) 90deg 110deg,
+      transparent 110deg 135deg,
+      rgba(236, 72, 153, 0.45) 135deg 155deg,
+      transparent 155deg 180deg,
+      rgba(168, 85, 247, 0.45) 180deg 200deg,
+      transparent 200deg 225deg,
+      rgba(236, 72, 153, 0.45) 225deg 245deg,
+      transparent 245deg 270deg,
+      rgba(168, 85, 247, 0.45) 270deg 290deg,
+      transparent 290deg 315deg,
+      rgba(236, 72, 153, 0.45) 315deg 335deg,
+      transparent 335deg 360deg);
 }
 
 @keyframes god-ray-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .gacha-fish-card {
@@ -1178,9 +1466,20 @@
 }
 
 @keyframes card-pop {
-  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
-  70% { transform: scale(1.08) rotate(3deg); opacity: 1; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  0% {
+    transform: scale(0.3) rotate(-12deg);
+    opacity: 0;
+  }
+
+  70% {
+    transform: scale(1.08) rotate(3deg);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
 }
 
 .gacha-fish-avatar {
@@ -1190,20 +1489,25 @@
   align-items: center;
   justify-content: center;
   font-size: 64px;
-  filter: drop-shadow(0 8px 16px rgba(0,0,0,0.6));
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
   animation: float-avatar 1.8s ease-in-out infinite alternate;
 }
 
 @keyframes float-avatar {
-  from { transform: translateY(0); }
-  to { transform: translateY(-8px) scale(1.04); }
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-8px) scale(1.04);
+  }
 }
 
 .gacha-fish-title {
   font-size: 20px;
   font-weight: 900;
   color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0,0,0,0.7);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
 }
 
 .gacha-fish-rarity {
@@ -1224,8 +1528,13 @@
 }
 
 @keyframes pulse-hint {
-  from { opacity: 0.5; }
-  to { opacity: 1; }
+  from {
+    opacity: 0.5;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* 고화질 다층 파도 & 윤슬(빛 반사) 시스템 */
@@ -1259,17 +1568,28 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
-              radial-gradient(circle at 75% 65%, rgba(56, 189, 248, 0.15) 0%, transparent 50%),
-              radial-gradient(circle at 50% 85%, rgba(255, 255, 255, 0.08) 0%, transparent 40%);
+    radial-gradient(circle at 75% 65%, rgba(56, 189, 248, 0.15) 0%, transparent 50%),
+    radial-gradient(circle at 50% 85%, rgba(255, 255, 255, 0.08) 0%, transparent 40%);
   mix-blend-mode: overlay;
   animation: caustics-pulse 4.5s ease-in-out infinite alternate;
   z-index: 3;
 }
 
 @keyframes caustics-pulse {
-  0% { transform: scale(1) translateY(0); opacity: 0.6; }
-  50% { transform: scale(1.08) translateY(-6px); opacity: 0.95; }
-  100% { transform: scale(0.96) translateY(4px); opacity: 0.7; }
+  0% {
+    transform: scale(1) translateY(0);
+    opacity: 0.6;
+  }
+
+  50% {
+    transform: scale(1.08) translateY(-6px);
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: scale(0.96) translateY(4px);
+    opacity: 0.7;
+  }
 }
 
 .water-shimmer {
@@ -1285,8 +1605,13 @@
 }
 
 @keyframes shimmer-drift {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(45%); }
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(45%);
+  }
 }
 
 .fishing-water-wave {
@@ -1314,9 +1639,17 @@
 }
 
 @keyframes wave-flow {
-  0% { transform: translateX(0) scaleY(1); }
-  50% { transform: translateX(-22%) scaleY(1.18); }
-  100% { transform: translateX(-44%) scaleY(0.92); }
+  0% {
+    transform: translateX(0) scaleY(1);
+  }
+
+  50% {
+    transform: translateX(-22%) scaleY(1.18);
+  }
+
+  100% {
+    transform: translateX(-44%) scaleY(0.92);
+  }
 }
 
 /* 수면 아래 유영하는 디테일 물고기 그림자 실루엣 */
@@ -1340,16 +1673,38 @@
 }
 
 @keyframes fish-tail-wag {
-  0% { transform: rotate(-3deg) scaleY(0.95); }
-  100% { transform: rotate(3deg) scaleY(1.05); }
+  0% {
+    transform: rotate(-3deg) scaleY(0.95);
+  }
+
+  100% {
+    transform: rotate(3deg) scaleY(1.05);
+  }
 }
 
 @keyframes fish-swim {
-  0% { transform: translate(0, 0) scale(0.75) rotate(6deg); opacity: 0; }
-  12% { opacity: 0.65; }
-  48% { transform: translate(250px, 22px) scale(1.15) rotate(-6deg); opacity: 0.85; }
-  85% { opacity: 0.55; }
-  100% { transform: translate(520px, -18px) scale(0.85) rotate(8deg); opacity: 0; }
+  0% {
+    transform: translate(0, 0) scale(0.75) rotate(6deg);
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 0.65;
+  }
+
+  48% {
+    transform: translate(250px, 22px) scale(1.15) rotate(-6deg);
+    opacity: 0.85;
+  }
+
+  85% {
+    opacity: 0.55;
+  }
+
+  100% {
+    transform: translate(520px, -18px) scale(0.85) rotate(8deg);
+    opacity: 0;
+  }
 }
 
 /* 고화질 벡터 낚싯대 컨테이너 & 휨새 애니메이션 */
@@ -1387,8 +1742,13 @@
 }
 
 @keyframes rod-idle-breathe {
-  0% { transform: rotate(-8deg); }
-  100% { transform: rotate(-12deg); }
+  0% {
+    transform: rotate(-8deg);
+  }
+
+  100% {
+    transform: rotate(-12deg);
+  }
 }
 
 .fishing-scene.is-biting .fishing-rod-container,
@@ -1399,8 +1759,13 @@
 }
 
 @keyframes rod-tension-shake {
-  0% { transform: rotate(-36deg) translateY(-2px); }
-  100% { transform: rotate(-40deg) translateY(2px); }
+  0% {
+    transform: rotate(-36deg) translateY(-2px);
+  }
+
+  100% {
+    transform: rotate(-40deg) translateY(2px);
+  }
 }
 
 /* 고화질 입체 찌(Bobber) 및 실시간 동심원 물결 파동 */
@@ -1438,8 +1803,15 @@
 }
 
 @keyframes bobber-ripple {
-  0% { transform: translateX(-50%) scale(0.4); opacity: 0.95; }
-  100% { transform: translateX(-50%) scale(2.6); opacity: 0; }
+  0% {
+    transform: translateX(-50%) scale(0.4);
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: translateX(-50%) scale(2.6);
+    opacity: 0;
+  }
 }
 
 .fishing-bobber.is-biting {
@@ -1447,8 +1819,15 @@
 }
 
 @keyframes bobber-bite-pulse {
-  0% { transform: translate(-50%, -50%) translateY(-10px) scale(0.9); filter: drop-shadow(0 0 12px #ef4444); }
-  100% { transform: translate(-50%, -50%) translateY(12px) scale(1.15); filter: drop-shadow(0 0 25px #ef4444); }
+  0% {
+    transform: translate(-50%, -50%) translateY(-10px) scale(0.9);
+    filter: drop-shadow(0 0 12px #ef4444);
+  }
+
+  100% {
+    transform: translate(-50%, -50%) translateY(12px) scale(1.15);
+    filter: drop-shadow(0 0 25px #ef4444);
+  }
 }
 
 .fishing-bite-alert {
@@ -1464,8 +1843,13 @@
 }
 
 @keyframes bite-bounce {
-  0% { transform: translate(-50%, -50%) scale(1); }
-  100% { transform: translate(-50%, -50%) scale(1.2); }
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1.2);
+  }
 }
 
 /* ========================================================
@@ -1542,8 +1926,13 @@
 }
 
 @keyframes wave-drift {
-  from { transform: translateX(0) scaleY(1); }
-  to { transform: translateX(40px) scaleY(1.15); }
+  from {
+    transform: translateX(0) scaleY(1);
+  }
+
+  to {
+    transform: translateX(40px) scaleY(1.15);
+  }
 }
 
 /* 낚싯줄 SVG */
@@ -1609,8 +1998,13 @@
 }
 
 @keyframes reticle-spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* 3D 물고기 객체 & 날뛰는 벡터 피쉬 연출 */
@@ -1647,8 +2041,13 @@
 }
 
 @keyframes fish-swim-struggle {
-  0% { transform: rotate(-5deg) translateY(-2px); }
-  100% { transform: rotate(5deg) translateY(2px); }
+  0% {
+    transform: rotate(-5deg) translateY(-2px);
+  }
+
+  100% {
+    transform: rotate(5deg) translateY(2px);
+  }
 }
 
 .fish-avatar-shadow {
@@ -1668,8 +2067,13 @@
 }
 
 @keyframes rage-shake {
-  from { transform: scale(1.1) translateY(-3px) rotate(-3deg); }
-  to { transform: scale(1.1) translateY(3px) rotate(3deg); }
+  from {
+    transform: scale(1.1) translateY(-3px) rotate(-3deg);
+  }
+
+  to {
+    transform: scale(1.1) translateY(3px) rotate(3deg);
+  }
 }
 
 /* 물고기 점프(JUMP) 상태: 물 밖으로 솟구침 */
@@ -1679,9 +2083,17 @@
 }
 
 @keyframes jump-aerial-spin {
-  0% { filter: drop-shadow(0 20px 25px rgba(0,0,0,0.4)) brightness(1.2); }
-  50% { filter: drop-shadow(0 25px 30px rgba(56, 189, 248, 0.8)) brightness(1.4); }
-  100% { filter: drop-shadow(0 20px 25px rgba(0,0,0,0.4)) brightness(1.2); }
+  0% {
+    filter: drop-shadow(0 20px 25px rgba(0, 0, 0, 0.4)) brightness(1.2);
+  }
+
+  50% {
+    filter: drop-shadow(0 25px 30px rgba(56, 189, 248, 0.8)) brightness(1.4);
+  }
+
+  100% {
+    filter: drop-shadow(0 20px 25px rgba(0, 0, 0, 0.4)) brightness(1.2);
+  }
 }
 
 .reel-fish-3d.is-jumping .fish-avatar-shadow {
@@ -1706,8 +2118,15 @@
 }
 
 @keyframes jump-badge-pulse {
-  from { transform: scale(1); filter: brightness(1); }
-  to { transform: scale(1.15); filter: brightness(1.3); }
+  from {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+
+  to {
+    transform: scale(1.15);
+    filter: brightness(1.3);
+  }
 }
 
 .fish-water-splash {
@@ -1723,8 +2142,15 @@
 }
 
 @keyframes splash-ripple {
-  0% { transform: scale(0.4); opacity: 0.95; }
-  100% { transform: scale(2.6); opacity: 0; }
+  0% {
+    transform: scale(0.4);
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
 }
 
 /* 고화질 1인칭 낚싯대 & 스피닝 릴 시스템 */
@@ -1758,8 +2184,13 @@
 }
 
 @keyframes reel-crank-spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .reel-panel-3d.is-reeling-spin .first-person-rod {
@@ -1769,8 +2200,13 @@
 }
 
 @keyframes rod-fight-vibrate {
-  0% { transform: rotate(-11deg) translateY(-2px); }
-  100% { transform: rotate(-13deg) translateY(2px); }
+  0% {
+    transform: rotate(-11deg) translateY(-2px);
+  }
+
+  100% {
+    transform: rotate(-13deg) translateY(2px);
+  }
 }
 
 /* 조준 위치(aimX)에 따른 1인칭 낚싯대 좌우 추적 기울기 */
@@ -1916,9 +2352,15 @@
 }
 
 @keyframes smash-screen-flash {
-  0% { filter: brightness(2.2) contrast(1.4); }
-  100% { filter: brightness(1) contrast(1); }
+  0% {
+    filter: brightness(2.2) contrast(1.4);
+  }
+
+  100% {
+    filter: brightness(1) contrast(1);
+  }
 }
+
 .tension-meter-wrapper {
   background: var(--color-surface-soft);
   border: 1px solid var(--color-hairline);
@@ -2071,8 +2513,13 @@
 }
 
 @keyframes fever-glow {
-  from { filter: brightness(1.05) saturate(1.2); }
-  to { filter: brightness(1.25) saturate(1.5); }
+  from {
+    filter: brightness(1.05) saturate(1.2);
+  }
+
+  to {
+    filter: brightness(1.25) saturate(1.5);
+  }
 }
 
 /* 수족관 라이브 뷰 섹션 */
@@ -2119,8 +2566,8 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at 25% 80%, rgba(255, 255, 255, 0.3) 2px, transparent 3px),
-              radial-gradient(circle at 65% 90%, rgba(255, 255, 255, 0.25) 3px, transparent 4px),
-              radial-gradient(circle at 80% 65%, rgba(255, 255, 255, 0.35) 2px, transparent 3px);
+    radial-gradient(circle at 65% 90%, rgba(255, 255, 255, 0.25) 3px, transparent 4px),
+    radial-gradient(circle at 80% 65%, rgba(255, 255, 255, 0.35) 2px, transparent 3px);
   background-size: 80px 80px;
   animation: bubbles-rise 4s linear infinite;
   pointer-events: none;
@@ -2136,13 +2583,30 @@
   z-index: 1;
 }
 
-.seaweed-1 { left: 10%; animation-delay: 0s; }
-.seaweed-2 { left: 45%; animation-delay: -1.2s; font-size: 26px; }
-.seaweed-3 { right: 12%; animation-delay: -0.6s; }
+.seaweed-1 {
+  left: 10%;
+  animation-delay: 0s;
+}
+
+.seaweed-2 {
+  left: 45%;
+  animation-delay: -1.2s;
+  font-size: 26px;
+}
+
+.seaweed-3 {
+  right: 12%;
+  animation-delay: -0.6s;
+}
 
 @keyframes seaweed-sway {
-  from { transform: rotate(-8deg); }
-  to { transform: rotate(8deg); }
+  from {
+    transform: rotate(-8deg);
+  }
+
+  to {
+    transform: rotate(8deg);
+  }
 }
 
 .aquarium-swimming-fish {
@@ -2187,16 +2651,20 @@
     left: -15%;
     transform: translateY(0) scaleX(1);
   }
+
   48% {
     transform: translateY(-10px) scaleX(1);
   }
+
   50% {
     left: 105%;
     transform: translateY(-10px) scaleX(-1);
   }
+
   98% {
     transform: translateY(10px) scaleX(-1);
   }
+
   100% {
     left: -15%;
     transform: translateY(0) scaleX(1);
@@ -2213,8 +2681,15 @@
 }
 
 @keyframes crown-bounce {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-2px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-2px);
+  }
 }
 
 .reel-qte-container {
@@ -2239,8 +2714,13 @@
 }
 
 @keyframes qte-pulse {
-  from { border-color: #ef4444; }
-  to { border-color: #fbbf24; }
+  from {
+    border-color: #ef4444;
+  }
+
+  to {
+    border-color: #fbbf24;
+  }
 }
 
 .reel-qte-banner {
@@ -2249,7 +2729,7 @@
   color: #fbbf24;
   text-align: center;
   letter-spacing: -0.3px;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .reel-qte-keys {
@@ -2273,7 +2753,7 @@
   border-radius: 8px;
   font-size: 16px;
   font-weight: 900;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
   transition: all 0.15s ease;
 }
 
@@ -2383,7 +2863,8 @@
   justify-content: center;
 }
 
-.pill-select, .pill-static {
+.pill-select,
+.pill-static {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2417,7 +2898,8 @@
   position: absolute;
   right: 0;
   top: 0;
-  width: 10%; /* 90~100 */
+  width: 10%;
+  /* 90~100 */
   height: 100%;
   background-color: var(--color-success);
   opacity: 0.4;
@@ -2459,7 +2941,7 @@
   animation: modal-pop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.modal-scrim > .modal-content.color-block {
+.modal-scrim>.modal-content.color-block {
   width: 100%;
   max-width: 430px;
   margin: 0;
@@ -2470,12 +2952,48 @@
 }
 
 @keyframes modal-pop {
-  from { opacity: 0; transform: scale(0.92) translateY(12px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .modal-dialog.is-legendary {
   border: 3px solid var(--rarity-legendary);
+}
+
+.modal-dialog.is-legendary .modal-top-block {
+  overflow: hidden;
+}
+
+.modal-dialog.is-legendary .modal-top-block::before {
+  content: '';
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.28) 0deg 15deg,
+    transparent 15deg 30deg
+  );
+  border-radius: 50%;
+  animation: legend-sunburst 12s linear infinite;
+  pointer-events: none;
+}
+
+.modal-dialog.is-legendary .modal-top-block > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes legend-sunburst {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .modal-top-block {
@@ -2497,9 +3015,19 @@
 }
 
 @keyframes legend-sparkle {
-  0% { transform: scale(0.8) rotate(-10deg); filter: brightness(1.5); }
-  50% { transform: scale(1.15) rotate(10deg); filter: drop-shadow(0 0 10px gold); }
-  100% { transform: scale(1) rotate(0); }
+  0% {
+    transform: scale(0.8) rotate(-10deg);
+    filter: brightness(1.5);
+  }
+
+  50% {
+    transform: scale(1.15) rotate(10deg);
+    filter: drop-shadow(0 0 10px gold);
+  }
+
+  100% {
+    transform: scale(1) rotate(0);
+  }
 }
 
 .modal-content {
@@ -2557,8 +3085,15 @@
 }
 
 @keyframes bobber-float {
-  0%, 100% { transform: translate(-50%, -50%) translateY(0); }
-  50% { transform: translate(-50%, -50%) translateY(-4px); }
+
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translateY(0);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) translateY(-4px);
+  }
 }
 
 .fishing-water-surface {
@@ -2566,12 +3101,21 @@
 }
 
 @keyframes water-wave {
-  0% { transform: translateY(-50%) translateX(0); }
-  50% { transform: translateY(-50%) translateX(-4px); }
-  100% { transform: translateY(-50%) translateX(0); }
+  0% {
+    transform: translateY(-50%) translateX(0);
+  }
+
+  50% {
+    transform: translateY(-50%) translateX(-4px);
+  }
+
+  100% {
+    transform: translateY(-50%) translateX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .fishing-bobber,
   .fishing-bobber.is-biting,
   .fishing-bite-alert,
@@ -2645,13 +3189,17 @@
 .bag-items {
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
 .bag-item-row {
   display: flex;
   align-items: center;
-  padding: var(--space-sm) 0;
-  border-bottom: var(--space-hair) solid var(--color-hairline-soft);
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--color-hairline);
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(14, 116, 144, 0.06);
   gap: var(--space-sm);
 }
 
@@ -2725,7 +3273,7 @@
 }
 
 .region-card {
-  border-radius: var(--radius-lg);
+  border-radius: 22px;
   padding: var(--space-lg);
   display: flex;
   flex-direction: column;
@@ -2733,17 +3281,22 @@
   min-height: 140px;
   position: relative;
   overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
 }
 
 .region-card.region-lake {
   background: linear-gradient(to bottom, var(--region-lake-top), var(--region-lake-bottom));
 }
+
 .region-card.region-river {
   background: linear-gradient(to bottom, var(--region-river-top), var(--region-river-bottom));
 }
+
 .region-card.region-sea {
   background: linear-gradient(to bottom, var(--region-sea-top), var(--region-sea-bottom));
 }
+
 .region-card.region-abyss {
   background: linear-gradient(to bottom, var(--region-abyss-top), var(--region-abyss-bottom));
 }
@@ -2758,6 +3311,7 @@
   align-self: flex-end;
   margin-top: var(--space-md);
 }
+
 .shop-tab-group {
   display: flex;
   padding: var(--space-md) var(--space-md) 0 var(--space-md);
@@ -2792,13 +3346,17 @@
 .shop-list {
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
 .shop-item-row {
   display: flex;
   align-items: center;
-  padding: var(--space-sm) 0;
-  border-bottom: var(--space-hair) solid var(--color-hairline-soft);
+  padding: 12px 14px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--color-hairline);
+  border-radius: 18px;
+  box-shadow: 0 3px 10px rgba(14, 116, 144, 0.06);
   gap: var(--space-sm);
 }
 
@@ -2819,6 +3377,7 @@
   align-items: center;
   justify-content: flex-end;
 }
+
 .collection-progress-bar {
   width: 100%;
   height: 8px;
@@ -2923,6 +3482,7 @@
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
 .debug-panel {
   position: fixed;
   right: var(--space-md);
@@ -2979,28 +3539,77 @@
 
 /* 🧬 생체 융합 연구소 연출 전용 스타일 */
 @keyframes dnaRotate {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(180deg) scale(1.15); filter: drop-shadow(0 0 20px #10b981); }
-  100% { transform: rotate(360deg) scale(1); }
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  50% {
+    transform: rotate(180deg) scale(1.15);
+    filter: drop-shadow(0 0 20px #10b981);
+  }
+
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
 }
 
 @keyframes energyPulse {
-  0%, 100% { opacity: 0.3; transform: scale(0.9); }
-  50% { opacity: 1; transform: scale(1.1); filter: drop-shadow(0 0 25px #06b6d4); }
+
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 25px #06b6d4);
+  }
 }
 
 @keyframes laserScan {
-  0% { top: 0%; opacity: 0.2; }
-  50% { top: 100%; opacity: 1; }
-  100% { top: 0%; opacity: 0.2; }
+  0% {
+    top: 0%;
+    opacity: 0.2;
+  }
+
+  50% {
+    top: 100%;
+    opacity: 1;
+  }
+
+  100% {
+    top: 0%;
+    opacity: 0.2;
+  }
 }
 
 @keyframes rainbowGlow {
-  0% { box-shadow: 0 0 20px #ef4444, inset 0 0 15px #ef4444; border-color: #ef4444; }
-  25% { box-shadow: 0 0 25px #eab308, inset 0 0 20px #eab308; border-color: #eab308; }
-  50% { box-shadow: 0 0 35px #10b981, inset 0 0 25px #10b981; border-color: #10b981; }
-  75% { box-shadow: 0 0 40px #3b82f6, inset 0 0 30px #3b82f6; border-color: #3b82f6; }
-  100% { box-shadow: 0 0 20px #a855f7, inset 0 0 15px #a855f7; border-color: #a855f7; }
+  0% {
+    box-shadow: 0 0 20px #ef4444, inset 0 0 15px #ef4444;
+    border-color: #ef4444;
+  }
+
+  25% {
+    box-shadow: 0 0 25px #eab308, inset 0 0 20px #eab308;
+    border-color: #eab308;
+  }
+
+  50% {
+    box-shadow: 0 0 35px #10b981, inset 0 0 25px #10b981;
+    border-color: #10b981;
+  }
+
+  75% {
+    box-shadow: 0 0 40px #3b82f6, inset 0 0 30px #3b82f6;
+    border-color: #3b82f6;
+  }
+
+  100% {
+    box-shadow: 0 0 20px #a855f7, inset 0 0 15px #a855f7;
+    border-color: #a855f7;
+  }
 }
 
 .fusion-anim-dna {
@@ -3057,75 +3666,129 @@
 }
 
 @keyframes boat-bobbing {
-  0%, 100% { transform: translateY(0px) rotate(-1.8deg); }
-  50% { transform: translateY(-4px) rotate(1.8deg); }
+
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1.8deg);
+  }
+
+  50% {
+    transform: translateY(-4px) rotate(1.8deg);
+  }
 }
 
 /* 장착된 낚싯대 등급별 오라 */
 .fishing-rod-container.rod-tier-rare {
   filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
 }
+
 .fishing-rod-container.rod-tier-epic {
   filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.75));
 }
+
 .fishing-rod-container.rod-tier-legendary {
   filter: drop-shadow(0 0 16px rgba(250, 204, 21, 0.85));
 }
+
 .fishing-rod-container.rod-tier-mythic {
   filter: drop-shadow(0 0 20px rgba(236, 72, 153, 0.9));
   animation: mythic-rod-aura 2.5s ease-in-out infinite alternate;
 }
 
 @keyframes mythic-rod-aura {
-  from { filter: drop-shadow(0 0 14px rgba(236, 72, 153, 0.85)); }
-  to { filter: drop-shadow(0 0 24px rgba(6, 182, 212, 0.95)); }
+  from {
+    filter: drop-shadow(0 0 14px rgba(236, 72, 153, 0.85));
+  }
+
+  to {
+    filter: drop-shadow(0 0 24px rgba(6, 182, 212, 0.95));
+  }
 }
 
 /* 11~18번 신규 지역 배경 & 카드 & 도감 테마 완전 지원 */
 .fishing-scene.region-rift {
   background: linear-gradient(to bottom, var(--region-rift-top) 0%, var(--region-rift-top) 45%, var(--region-rift-bottom) 45%, var(--region-rift-bottom) 100%);
 }
+
 .fishing-scene.region-horizon {
   background: linear-gradient(to bottom, var(--region-horizon-top) 0%, var(--region-horizon-top) 45%, var(--region-horizon-bottom) 45%, var(--region-horizon-bottom) 100%);
 }
+
 .fishing-scene.region-atlantis {
   background: linear-gradient(to bottom, var(--region-atlantis-top) 0%, var(--region-atlantis-top) 45%, var(--region-atlantis-bottom) 45%, var(--region-atlantis-bottom) 100%);
 }
+
 .fishing-scene.region-chronos {
   background: linear-gradient(to bottom, var(--region-chronos-top) 0%, var(--region-chronos-top) 45%, var(--region-chronos-bottom) 45%, var(--region-chronos-bottom) 100%);
 }
+
 .fishing-scene.region-genesis {
   background: linear-gradient(to bottom, var(--region-genesis-top) 0%, var(--region-genesis-top) 45%, var(--region-genesis-bottom) 45%, var(--region-genesis-bottom) 100%);
 }
+
 .fishing-scene.region-cyberpunk {
   background: linear-gradient(to bottom, var(--region-cyberpunk-top) 0%, var(--region-cyberpunk-top) 45%, var(--region-cyberpunk-bottom) 45%, var(--region-cyberpunk-bottom) 100%);
 }
+
 .fishing-scene.region-fairy_forest {
   background: linear-gradient(to bottom, var(--region-fairy_forest-top) 0%, var(--region-fairy_forest-top) 45%, var(--region-fairy_forest-bottom) 45%, var(--region-fairy_forest-bottom) 100%);
 }
+
 .fishing-scene.region-void_abyss {
   background: linear-gradient(to bottom, var(--region-void_abyss-top) 0%, var(--region-void_abyss-top) 45%, var(--region-void_abyss-bottom) 45%, var(--region-void_abyss-bottom) 100%);
 }
 
-.region-card.region-rift { background: linear-gradient(to bottom, var(--region-rift-top), var(--region-rift-bottom)); color: #fff; }
-.region-card.region-horizon { background: linear-gradient(to bottom, var(--region-horizon-top), var(--region-horizon-bottom)); color: #fff; }
-.region-card.region-atlantis { background: linear-gradient(to bottom, var(--region-atlantis-top), var(--region-atlantis-bottom)); color: #fff; }
-.region-card.region-chronos { background: linear-gradient(to bottom, var(--region-chronos-top), var(--region-chronos-bottom)); color: #fff; }
-.region-card.region-genesis { background: linear-gradient(to bottom, var(--region-genesis-top), var(--region-genesis-bottom)); }
-.region-card.region-cyberpunk { background: linear-gradient(to bottom, var(--region-cyberpunk-top), var(--region-cyberpunk-bottom)); color: #38bdf8; border: 1px solid #ec4899; }
-.region-card.region-fairy_forest { background: linear-gradient(to bottom, var(--region-fairy_forest-top), var(--region-fairy_forest-bottom)); color: #dcfce7; }
-.region-card.region-void_abyss { background: linear-gradient(to bottom, var(--region-void_abyss-top), var(--region-void_abyss-bottom)); color: #e2e8f0; border: 1px solid #6366f1; }
+.region-card.region-rift {
+  background: linear-gradient(to bottom, var(--region-rift-top), var(--region-rift-bottom));
+  color: #fff;
+}
+
+.region-card.region-horizon {
+  background: linear-gradient(to bottom, var(--region-horizon-top), var(--region-horizon-bottom));
+  color: #fff;
+}
+
+.region-card.region-atlantis {
+  background: linear-gradient(to bottom, var(--region-atlantis-top), var(--region-atlantis-bottom));
+  color: #fff;
+}
+
+.region-card.region-chronos {
+  background: linear-gradient(to bottom, var(--region-chronos-top), var(--region-chronos-bottom));
+  color: #fff;
+}
+
+.region-card.region-genesis {
+  background: linear-gradient(to bottom, var(--region-genesis-top), var(--region-genesis-bottom));
+}
+
+.region-card.region-cyberpunk {
+  background: linear-gradient(to bottom, var(--region-cyberpunk-top), var(--region-cyberpunk-bottom));
+  color: #38bdf8;
+  border: 1px solid #ec4899;
+}
+
+.region-card.region-fairy_forest {
+  background: linear-gradient(to bottom, var(--region-fairy_forest-top), var(--region-fairy_forest-bottom));
+  color: #dcfce7;
+}
+
+.region-card.region-void_abyss {
+  background: linear-gradient(to bottom, var(--region-void_abyss-top), var(--region-void_abyss-bottom));
+  color: #e2e8f0;
+  border: 1px solid #6366f1;
+}
 
 .scenery-cyberpunk {
   background: radial-gradient(circle at 25% 35%, rgba(236, 72, 153, 0.45) 0%, transparent 50%),
-              radial-gradient(circle at 75% 30%, rgba(6, 182, 212, 0.45) 0%, transparent 50%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><rect x="20" y="30" width="32" height="90" fill="%230f172a"/><rect x="65" y="15" width="44" height="105" fill="%231e1b4b"/><rect x="130" y="45" width="28" height="75" fill="%230f172a"/><rect x="180" y="10" width="52" height="110" fill="%231e1b4b"/><rect x="260" y="35" width="38" height="85" fill="%230f172a"/><rect x="320" y="20" width="48" height="100" fill="%231e1b4b"/><rect x="400" y="40" width="40" height="80" fill="%230f172a"/><line x1="72" y1="25" x2="100" y2="25" stroke="%2306b6d4" stroke-width="2"/><line x1="190" y1="22" x2="220" y2="22" stroke="%23ec4899" stroke-width="2"/><line x1="330" y1="32" x2="356" y2="32" stroke="%2322d3ee" stroke-width="2"/></svg>') bottom repeat-x;
+    radial-gradient(circle at 75% 30%, rgba(6, 182, 212, 0.45) 0%, transparent 50%),
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><rect x="20" y="30" width="32" height="90" fill="%230f172a"/><rect x="65" y="15" width="44" height="105" fill="%231e1b4b"/><rect x="130" y="45" width="28" height="75" fill="%230f172a"/><rect x="180" y="10" width="52" height="110" fill="%231e1b4b"/><rect x="260" y="35" width="38" height="85" fill="%230f172a"/><rect x="320" y="20" width="48" height="100" fill="%231e1b4b"/><rect x="400" y="40" width="40" height="80" fill="%230f172a"/><line x1="72" y1="25" x2="100" y2="25" stroke="%2306b6d4" stroke-width="2"/><line x1="190" y1="22" x2="220" y2="22" stroke="%23ec4899" stroke-width="2"/><line x1="330" y1="32" x2="356" y2="32" stroke="%2322d3ee" stroke-width="2"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
 .scenery-fairy_forest {
   background: radial-gradient(circle at 50% 25%, rgba(167, 243, 208, 0.35) 0%, transparent 60%),
-              url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 Q80,30 160,120 Q250,10 340,120 Q420,40 500,120 Z" fill="%23064e3b" opacity="0.65"/><circle cx="150" cy="45" r="14" fill="%23fbcfe8" opacity="0.45"/><circle cx="350" cy="50" r="16" fill="%23a7f3d0" opacity="0.45"/></svg>') bottom repeat-x;
+    url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" preserveAspectRatio="none"><path d="M0,120 Q80,30 160,120 Q250,10 340,120 Q420,40 500,120 Z" fill="%23064e3b" opacity="0.65"/><circle cx="150" cy="45" r="14" fill="%23fbcfe8" opacity="0.45"/><circle cx="350" cy="50" r="16" fill="%23a7f3d0" opacity="0.45"/></svg>') bottom repeat-x;
   background-size: cover;
 }
 
@@ -3134,14 +3797,55 @@
 }
 
 /* 도감 신규 지역 카드 테마 */
-.theme-rift { background: radial-gradient(circle, #3b0764 0%, #09090b 100%); border: 1.5px solid #a855f7; color: #e9d5ff; }
-.theme-horizon { background: radial-gradient(circle, #1e1b4b 0%, #020617 100%); border: 1.5px solid #f59e0b; color: #fde68a; }
-.theme-atlantis { background: radial-gradient(circle, #115e59 0%, #042f2e 100%); border: 1.5px solid #2dd4bf; color: #99f6e4; }
-.theme-chronos { background: radial-gradient(circle, #4a044e 0%, #1e293b 100%); border: 1.5px solid #f472b6; color: #fbcfe8; }
-.theme-genesis { background: radial-gradient(circle, #fef08a 0%, #bae6fd 100%); border: 1.5px solid #38bdf8; color: #0369a1; }
-.theme-cyberpunk { background: radial-gradient(circle, #1e1b4b 0%, #090d16 100%); border: 1.5px solid #06b6d4; color: #22d3ee; box-shadow: 0 0 10px rgba(6,182,212,0.4); }
-.theme-fairy_forest { background: radial-gradient(circle, #065f46 0%, #022c22 100%); border: 1.5px solid #4ade80; color: #bbf7d0; }
-.theme-void_abyss { background: radial-gradient(circle, #0f172a 0%, #000000 100%); border: 1.5px solid #818cf8; color: #c7d2fe; box-shadow: 0 0 12px rgba(129,140,248,0.4); }
+.theme-rift {
+  background: radial-gradient(circle, #3b0764 0%, #09090b 100%);
+  border: 1.5px solid #a855f7;
+  color: #e9d5ff;
+}
+
+.theme-horizon {
+  background: radial-gradient(circle, #1e1b4b 0%, #020617 100%);
+  border: 1.5px solid #f59e0b;
+  color: #fde68a;
+}
+
+.theme-atlantis {
+  background: radial-gradient(circle, #115e59 0%, #042f2e 100%);
+  border: 1.5px solid #2dd4bf;
+  color: #99f6e4;
+}
+
+.theme-chronos {
+  background: radial-gradient(circle, #4a044e 0%, #1e293b 100%);
+  border: 1.5px solid #f472b6;
+  color: #fbcfe8;
+}
+
+.theme-genesis {
+  background: radial-gradient(circle, #fef08a 0%, #bae6fd 100%);
+  border: 1.5px solid #38bdf8;
+  color: #0369a1;
+}
+
+.theme-cyberpunk {
+  background: radial-gradient(circle, #1e1b4b 0%, #090d16 100%);
+  border: 1.5px solid #06b6d4;
+  color: #22d3ee;
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+}
+
+.theme-fairy_forest {
+  background: radial-gradient(circle, #065f46 0%, #022c22 100%);
+  border: 1.5px solid #4ade80;
+  color: #bbf7d0;
+}
+
+.theme-void_abyss {
+  background: radial-gradient(circle, #0f172a 0%, #000000 100%);
+  border: 1.5px solid #818cf8;
+  color: #c7d2fe;
+  box-shadow: 0 0 12px rgba(129, 140, 248, 0.4);
+}
 
 /* 스매시/입질 히트 플래시 오버레이 */
 .reel-ocean-view.smash-flash::after {
@@ -3155,8 +3859,13 @@
 }
 
 @keyframes smash-flash-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 /* 배 위 조수 펫 비주얼 */
@@ -3172,8 +3881,13 @@
 }
 
 @keyframes pet-cheer-bob {
-  0% { transform: translateY(0px) rotate(-4deg); }
-  100% { transform: translateY(-5px) rotate(4deg); }
+  0% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+
+  100% {
+    transform: translateY(-5px) rotate(4deg);
+  }
 }
 
 /* 릴 파이팅 물고기 꼬리 유영 생동감 강화 */
@@ -3182,8 +3896,13 @@
 }
 
 @keyframes svg-swim-wiggle {
-  0% { transform: scaleX(1) skewY(-2deg); }
-  100% { transform: scaleX(0.95) skewY(2deg); }
+  0% {
+    transform: scaleX(1) skewY(-2deg);
+  }
+
+  100% {
+    transform: scaleX(0.95) skewY(2deg);
+  }
 }
 
 /* WebGL GLSL 셰이더 캔버스 레이어 */
@@ -3222,8 +3941,14 @@
   pointer-events: none;
   transition: height 0.45s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.reel-letterbox-top { top: 0; }
-.reel-letterbox-bottom { bottom: 0; }
+
+.reel-letterbox-top {
+  top: 0;
+}
+
+.reel-letterbox-bottom {
+  bottom: 0;
+}
 
 .reel-panel-3d.is-cinematic .reel-letterbox-top,
 .reel-panel-3d.is-cinematic .reel-letterbox-bottom {

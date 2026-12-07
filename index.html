@@ -16,6 +16,42 @@
 </head>
 <body>
   <div id="app" class="app">
+    <!-- 앱스토어 스타일 타이틀 인트로 화면 (시작하기 / 이어하기) -->
+    <div id="title-screen" class="title-screen">
+      <svg class="title-bg-waves" viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,70 C100,25 200,115 300,65 C350,40 380,55 400,65 L400,220 L0,220 Z" fill="rgba(2, 132, 199, 0.25)"/>
+        <path d="M0,110 C120,155 240,70 400,115 L400,220 L0,220 Z" fill="rgba(3, 105, 161, 0.45)"/>
+        <path d="M0,150 C90,125 210,180 400,145 L400,220 L0,220 Z" fill="rgba(12, 74, 110, 0.72)"/>
+      </svg>
+
+      <div class="title-hero">
+        <div class="title-emblem-wrap">
+          <img src="icon.svg" alt="물결 낚시터" class="title-emblem-img" />
+        </div>
+        <div class="title-eyebrow">COZY AQUA FISHING</div>
+        <h1 class="title-logo">물결 낚시터</h1>
+        <p class="title-subtitle">18개 바다 · 180종 물고기 · 하늘 사냥터</p>
+
+        <div id="title-save-summary" class="title-save-summary" hidden></div>
+
+        <div id="title-actions" class="title-actions">
+          <button id="btn-title-continue" class="btn-primary btn-primary-main" hidden>🌊 이어하기</button>
+          <button id="btn-title-start" class="btn-primary btn-primary-main">🎣 낚시 시작하기</button>
+          <button id="btn-title-newgame" class="btn-secondary" hidden style="width: 100%; height: 46px;">🆕 새로 시작하기</button>
+        </div>
+
+        <div id="title-newgame-confirm" class="title-confirm-card" hidden>
+          <div style="font-size: 13px; font-weight: 800; color: #9A3412; margin-bottom: 8px;">
+            기존 저장 기록을 초기화하고 처음부터 시작할까요?
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-confirm-new-no" class="btn-secondary" style="flex: 1; height: 38px;">취소</button>
+            <button id="btn-confirm-new-yes" class="btn-primary" style="flex: 1; height: 38px; background: linear-gradient(180deg, #F87171, #DC2626); box-shadow: 0 3px 0 #991B1B;">초기화 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <header id="topbar" class="topbar">
       <div class="topbar-left">
         <span id="topbar-gold" class="topbar-gold">🪙 100G</span>
@@ -389,31 +425,51 @@
     <nav id="tabbar" class="tabbar">
       <button class="tab-item is-active" data-tab="fishing" aria-label="낚시">
         <div class="tab-pill">
-          <span class="tab-emoji">🎣</span>
+          <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 4C18 10 14 14 10 14C7 14 5 11.5 5 9"/>
+            <path d="M18 4L15 7M18 4L21 7"/>
+            <circle cx="5" cy="9" r="2"/>
+            <path d="M4 19C7 17 10 21 13 19C16 17 19 21 21 19"/>
+          </svg>
           <span class="tab-label">낚시</span>
         </div>
       </button>
       <button class="tab-item" data-tab="bag" aria-label="가방">
         <div class="tab-pill">
-          <span class="tab-emoji">🎒</span>
+          <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 8H18L19 20H5L6 8Z"/>
+            <path d="M9 8V6C9 4.3 10.3 3 12 3C13.7 3 15 4.3 15 6V8"/>
+            <path d="M9 12H15"/>
+          </svg>
           <span class="tab-label">가방</span>
         </div>
       </button>
       <button class="tab-item" data-tab="collection" aria-label="도감">
         <div class="tab-pill">
-          <span class="tab-emoji">📖</span>
+          <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5.5C4 4.7 4.7 4 5.5 4H12V20H5.5C4.7 20 4 19.3 4 18.5V5.5Z"/>
+            <path d="M20 5.5C20 4.7 19.3 4 18.5 4H12V20H18.5C19.3 20 20 19.3 20 18.5V5.5Z"/>
+          </svg>
           <span class="tab-label">도감</span>
         </div>
       </button>
       <button class="tab-item" data-tab="shop" aria-label="상점">
         <div class="tab-pill">
-          <span class="tab-emoji">🏪</span>
+          <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9L5.5 4H18.5L20 9"/>
+            <path d="M4 9C4 10.7 5.3 12 7 12C8.7 12 10 10.7 10 9C10 10.7 11.3 12 13 12C14.7 12 16 10.7 16 9C16 10.7 17.3 12 19 12C19.6 12 20 11.6 20 11V9"/>
+            <path d="M6 12V20H18V12"/>
+            <path d="M10 20V15H14V20"/>
+          </svg>
           <span class="tab-label">상점</span>
         </div>
       </button>
       <button class="tab-item" data-tab="regions" aria-label="지역">
         <div class="tab-pill">
-          <span class="tab-emoji">🗺️</span>
+          <svg class="tab-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6L9 4L15 6L21 4V18L15 20L9 18L3 20V6Z"/>
+            <path d="M9 4V18M15 6V20"/>
+          </svg>
           <span class="tab-label">지역</span>
         </div>
       </button>

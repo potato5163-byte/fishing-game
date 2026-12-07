@@ -131,6 +131,15 @@ export function importSaveCode(code) {
 }
 // ==========================================
 
+export function hasSavedGame() {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    return Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch (e) {
+    return false;
+  }
+}
+
 export function checkStorageAvailability() {
   if (typeof localStorage === 'undefined') {
     isStorageAvailable = false;

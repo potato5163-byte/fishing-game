@@ -1,5 +1,6 @@
 import { updateTopbar, switchTab, showToast } from './ui.js';
-import { state, loadGame, resetGame, exportSaveCode, importSaveCode, toggleSpeedMode, exchangeEcoReward } from './state.js';
+import { state, loadGame, resetGame, hasSavedGame, exportSaveCode, importSaveCode, toggleSpeedMode, exchangeEcoReward } from './state.js';
+import { REGIONS } from './data.js';
 import {
   handleMainActionPress,
   handleMainActionRelease,
@@ -624,7 +625,56 @@ function showResetConfirmModal() {
   });
 }
 
+function initTitleScreen(hasSave) {
+  const titleScreen = document.getElementById('title-screen');
+  if (!titleScreen) return;
+
+  const btnContinue = document.getElementById('btn-title-continue');
+  const btnStart = document.getElementById('btn-title-start');
+  const btnNewGame = document.getElementById('btn-title-newgame');
+  const summaryEl = document.getElementById('title-save-summary');
+  const confirmEl = document.getElementById('title-newgame-confirm');
+  const btnConfirmYes = document.getElementById('btn-confirm-new-yes');
+  const btnConfirmNo = document.getElementById('btn-confirm-new-no');
+
+  const dismissTitle = () => {
+    playSound('catch');
+    titleScreen.classList.add('is-hidden');
+    setTimeout(() => { titleScreen.hidden = true; }, 360);
+  };
+
+  if (hasSave) {
+    const regionName = REGIONS.find((r) => r.id === state.currentRegion)?.name || '잔잔한 호수';
+    const dexCount = Object.keys(state.collection || {}).length;
+    if (summaryEl) {
+      summaryEl.hidden = false;
+      summaryEl.innerHTML = `📍 <strong>${regionName}</strong> · 🪙 <strong>${formatGold(state.gold)}G</strong> · 📖 도감 <strong>${dexCount}종</strong>`;
+    }
+    if (btnContinue) btnContinue.hidden = false;
+    if (btnNewGame) btnNewGame.hidden = false;
+    if (btnStart) btnStart.hidden = true;
+  }
+
+  btnContinue?.addEventListener('click', dismissTitle);
+  btnStart?.addEventListener('click', dismissTitle);
+  btnNewGame?.addEventListener('click', () => {
+    if (confirmEl) confirmEl.hidden = false;
+  });
+  btnConfirmNo?.addEventListener('click', () => {
+    if (confirmEl) confirmEl.hidden = true;
+  });
+  btnConfirmYes?.addEventListener('click', () => {
+    resetGame();
+    updateFishingIndicators();
+    updateFishingScene();
+    switchTab('fishing');
+    dismissTitle();
+    showToast('🆕 새로운 낚시 여정을 시작합니다!');
+  });
+}
+
 function init() {
+  const hasSave = hasSavedGame();
   loadGame();
   updateTopbar();
   initTabs();
@@ -633,6 +683,7 @@ function init() {
   initSettings();
   initDebug();
   switchTab(state.activeTab);
+  initTitleScreen(hasSave);
 }
 
 if (typeof document !== 'undefined') {
