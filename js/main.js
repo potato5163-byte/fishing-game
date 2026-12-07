@@ -276,20 +276,26 @@ function showContentHubModal() {
   const modalRoot = document.getElementById('modal-root');
   if (!modalRoot) return;
 
+  const unlockedRegions = state.unlockedRegions || ['lake'];
+  const dexCount = Object.keys(state.collection || {}).length;
+  const hasRiverOr5 = unlockedRegions.includes('river') || dexCount >= 5;
+  const hasSeaOr10 = unlockedRegions.includes('sea') || dexCount >= 10;
+  const hasAbyss = unlockedRegions.includes('abyss');
+
   const items = [
-    { id: 'hub-hunting', icon: '🦅', name: '하늘 사냥터', desc: '총으로 새 50종 사냥', bg: '#e0f2fe', color: '#0284c7', fn: showBirdHuntingModal },
-    { id: 'hub-drone', icon: '🛸', name: '자동 드론', desc: '어군 레이더 & 오토 낚시', bg: '#cffafe', color: '#0891b2', fn: showDroneModal },
-    { id: 'hub-pet', icon: '🐾', name: '조수 펫', desc: '동반 펫 육성 & 스킬', bg: '#fef3c7', color: '#b45309', fn: showPetModal },
-    { id: 'hub-enchant', icon: '🔮', name: '룬 각인', desc: '낚싯대 마법 룬 장착', bg: '#fae8ff', color: '#a21caf', fn: showEnchantModal },
-    { id: 'hub-fusion', icon: '🧬', name: '생체 융합', desc: '돌연변이 유전자 합성', bg: '#dcfce7', color: '#15803d', fn: showBioFusionModal },
-    { id: 'hub-vortex', icon: '🌀', name: '보스 레이드', desc: '차원 소용돌이 결전', bg: '#ede9fe', color: '#6d28d9', fn: showVortexBossModal },
-    { id: 'hub-tournament', icon: '⚔️', name: '대어 대회', desc: '실시간 3분 토너먼트', bg: '#fee2e2', color: '#b91c1c', fn: showTournamentModal },
-    { id: 'hub-expedition', icon: '🚢', name: '원정 탐험', desc: '먼바다 어선 파견', bg: '#e0f2fe', color: '#0369a1', fn: showExpeditionModal },
-    { id: 'hub-salvage', icon: '🏗️', name: '침몰선 인양', desc: '심해 보물 크레인', bg: '#ffedd5', color: '#c2410c', fn: showSalvageCraneModal },
-    { id: 'hub-slot', icon: '🎰', name: '슬롯머신', desc: '777 황금 잭팟 도전', bg: '#fce7f3', color: '#be185d', fn: showSlotMachineModal },
-    { id: 'hub-titles', icon: '👑', name: '명예 칭호', desc: '업적 칭호 & 패시브', bg: '#fef08a', color: '#a16207', fn: showTitleModal },
-    { id: 'hub-ranking', icon: '🏆', name: '명예의 전당', desc: '어부 랭킹 순위', bg: '#e0e7ff', color: '#4338ca', fn: showRankingModal },
-    { id: 'hub-quest', icon: '📜', name: '일일 의뢰', desc: '데일리 미션 보상', bg: '#ecfccb', color: '#4d7c0f', fn: showDailyQuestModal },
+    { id: 'hub-hunting', icon: '🦅', name: '하늘 사냥터', desc: '총으로 새 50종 사냥', bg: '#e0f2fe', color: '#0284c7', fn: showBirdHuntingModal, unlocked: hasRiverOr5, reqText: '맑은 강 또는 도감 5종' },
+    { id: 'hub-pet', icon: '🐾', name: '조수 펫', desc: '동반 펫 육성 & 스킬', bg: '#fef3c7', color: '#b45309', fn: showPetModal, unlocked: hasRiverOr5, reqText: '맑은 강 또는 도감 5종' },
+    { id: 'hub-quest', icon: '📜', name: '일일 의뢰', desc: '데일리 미션 보상', bg: '#ecfccb', color: '#4d7c0f', fn: showDailyQuestModal, unlocked: true, reqText: '' },
+    { id: 'hub-titles', icon: '👑', name: '명예 칭호', desc: '업적 칭호 & 패시브', bg: '#fef08a', color: '#a16207', fn: showTitleModal, unlocked: true, reqText: '' },
+    { id: 'hub-ranking', icon: '🏆', name: '명예의 전당', desc: '어부 랭킹 순위', bg: '#e0e7ff', color: '#4338ca', fn: showRankingModal, unlocked: true, reqText: '' },
+    { id: 'hub-tournament', icon: '⚔️', name: '대어 대회', desc: '실시간 3분 토너먼트', bg: '#fee2e2', color: '#b91c1c', fn: showTournamentModal, unlocked: true, reqText: '' },
+    { id: 'hub-fusion', icon: '🧬', name: '생체 융합', desc: '돌연변이 유전자 합성', bg: '#dcfce7', color: '#15803d', fn: showBioFusionModal, unlocked: hasSeaOr10, reqText: '푸른 바다 또는 도감 10종' },
+    { id: 'hub-slot', icon: '🎰', name: '슬롯머신', desc: '777 황금 잭팟 도전', bg: '#fce7f3', color: '#be185d', fn: showSlotMachineModal, unlocked: hasSeaOr10, reqText: '푸른 바다 또는 도감 10종' },
+    { id: 'hub-expedition', icon: '🚢', name: '원정 탐험', desc: '먼바다 어선 파견', bg: '#e0f2fe', color: '#0369a1', fn: showExpeditionModal, unlocked: hasSeaOr10, reqText: '푸른 바다 또는 도감 10종' },
+    { id: 'hub-salvage', icon: '🏗️', name: '침몰선 인양', desc: '심해 보물 크레인', bg: '#ffedd5', color: '#c2410c', fn: showSalvageCraneModal, unlocked: hasSeaOr10, reqText: '푸른 바다 또는 도감 10종' },
+    { id: 'hub-vortex', icon: '🌀', name: '보스 레이드', desc: '차원 소용돌이 결전', bg: '#ede9fe', color: '#6d28d9', fn: showVortexBossModal, unlocked: hasAbyss, reqText: '심해 협곡(4지역) 해금' },
+    { id: 'hub-enchant', icon: '🔮', name: '룬 각인', desc: '낚싯대 마법 룬 장착', bg: '#fae8ff', color: '#a21caf', fn: showEnchantModal, unlocked: hasAbyss, reqText: '심해 협곡(4지역) 해금' },
+    { id: 'hub-drone', icon: '🛸', name: '자동 드론', desc: '어군 레이더 & 오토 낚시', bg: '#cffafe', color: '#0891b2', fn: showDroneModal, unlocked: hasAbyss, reqText: '심해 협곡(4지역) 해금' },
   ];
 
   modalRoot.innerHTML = `
@@ -300,14 +306,14 @@ function showContentHubModal() {
           <button id="btn-close-hub" class="btn-icon" style="background: rgba(0,0,0,0.1);">✕</button>
         </div>
         <div class="t-headline" style="color: #0f172a; font-size: 20px;">🧭 컨텐츠 허브</div>
-        <div class="t-subhead">원하는 특수 컨텐츠를 선택해 바로 이동하세요!</div>
+        <div class="t-subhead">성장 단계에 따라 새로운 특수 컨텐츠가 순차적으로 열립니다!</div>
 
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px;">
           ${items.map((it) => `
-            <button id="${it.id}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 6px; border-radius: var(--radius-md); background: ${it.bg}; border: 1.5px solid rgba(0,0,0,0.08); cursor: pointer; text-align: center;">
-              <span style="font-size: 24px;">${it.icon}</span>
-              <span style="font-size: 12px; font-weight: 800; color: ${it.color};">${it.name}</span>
-              <span style="font-size: 10px; color: #475569; line-height: 1.2;">${it.desc}</span>
+            <button id="${it.id}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 6px; border-radius: var(--radius-md); background: ${it.unlocked ? it.bg : '#f1f5f9'}; border: 1.5px solid rgba(0,0,0,0.08); cursor: pointer; text-align: center; opacity: ${it.unlocked ? '1' : '0.6'};">
+              <span style="font-size: 24px;">${it.unlocked ? it.icon : '🔒'}</span>
+              <span style="font-size: 12px; font-weight: 800; color: ${it.unlocked ? it.color : '#64748b'};">${it.name}</span>
+              <span style="font-size: 10px; color: #475569; line-height: 1.2;">${it.unlocked ? it.desc : it.reqText}</span>
             </button>
           `).join('')}
         </div>
@@ -321,6 +327,10 @@ function showContentHubModal() {
   });
   items.forEach((it) => {
     document.getElementById(it.id)?.addEventListener('click', () => {
+      if (!it.unlocked) {
+        showToast(`🔒 [${it.name}]은(는) ${it.reqText} 달성 시 해금됩니다!`);
+        return;
+      }
       modalRoot.innerHTML = '';
       it.fn();
     });
