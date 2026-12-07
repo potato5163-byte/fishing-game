@@ -257,9 +257,16 @@ function handleStageFire(e, stage) {
   updateAmmoHud();
 }
 
+function getRegionBirdRewardScale() {
+  const unlockedCount = Math.max(1, (state.unlockedRegions || ['lake']).length);
+  const scaleTable = [0.08, 0.15, 0.25, 0.4, 0.55, 0.75, 1.0, 1.5, 2.2, 3.5, 6, 10, 18, 30, 50, 80, 120, 180];
+  return scaleTable[Math.min(scaleTable.length - 1, unlockedCount - 1)] || 1;
+}
+
 function onBirdCaptured(bird, gun) {
   const comboMult = 1 + Math.min(0.5, comboCount * 0.05);
-  const reward = Math.round(bird.def.basePrice * gun.rewardBonus * comboMult);
+  const regionScale = getRegionBirdRewardScale();
+  const reward = Math.max(20, Math.round(bird.def.basePrice * regionScale * gun.rewardBonus * comboMult));
   addGold(reward);
 
   const rec = recordBirdCatch(bird.def.id);
