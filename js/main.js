@@ -1,5 +1,5 @@
 import { updateTopbar, switchTab, showToast } from './ui.js';
-import { state, loadGame, resetGame, hasSavedGame, exportSaveCode, importSaveCode, toggleSpeedMode, exchangeEcoReward } from './state.js';
+import { state, loadGame, resetGame, hasSavedGame, getAllSaveSlots, setActiveSlot, deleteSaveSlot, exportSaveCode, importSaveCode, toggleSpeedMode, exchangeEcoReward } from './state.js';
 import { REGIONS } from './data.js';
 import {
   handleMainActionPress,
@@ -637,17 +637,16 @@ function showResetConfirmModal() {
   });
 }
 
-function initTitleScreen(hasSave) {
+function initTitleScreen() {
   const titleScreen = document.getElementById('title-screen');
   if (!titleScreen) return;
 
-  const btnContinue = document.getElementById('btn-title-continue');
-  const btnStart = document.getElementById('btn-title-start');
-  const btnNewGame = document.getElementById('btn-title-newgame');
-  const summaryEl = document.getElementById('title-save-summary');
+  const slotsContainer = document.getElementById('title-save-slots');
   const confirmEl = document.getElementById('title-newgame-confirm');
+  const confirmMsgEl = document.getElementById('title-confirm-msg');
   const btnConfirmYes = document.getElementById('btn-confirm-new-yes');
   const btnConfirmNo = document.getElementById('btn-confirm-new-no');
+  let pendingDeleteSlot = null;
 
   const dismissTitle = () => {
     playSound('catch');
@@ -659,38 +658,78 @@ function initTitleScreen(hasSave) {
     }, 360);
   };
 
-  if (hasSave) {
-    const regionName = REGIONS.find((r) => r.id === state.currentRegion)?.name || '잔잔한 호수';
-    const dexCount = Object.keys(state.collection || {}).length;
-    if (summaryEl) {
-      summaryEl.hidden = false;
-      summaryEl.innerHTML = `📍 <strong>${regionName}</strong> · 🪙 <strong>${formatGold(state.gold)}G</strong> · 📖 도감 <strong>${dexCount}종</strong>`;
+  const enterWithSlot = (slotNum, isNew) => {
+    setActiveSlot(slotNum);
+    if (isNew) {
+      resetGame();
+      showToast(`🆕 슬롯 ${slotNum}에서 새로운 낚시 여정을 시작합니다!`);
+    } else {
+      loadGame();
+      updateTopbar();
     }
-    if (btnContinue) btnContinue.hidden = false;
-    if (btnNewGame) btnNewGame.hidden = false;
-    if (btnStart) btnStart.hidden = true;
-  }
+    updateFishingIndicators();
+    updateFishingScene();
+    switchTab(state.activeTab || 'fishing');
+    dismissTitle();
+  };
 
-  btnContinue?.addEventListener('click', dismissTitle);
-  btnStart?.addEventListener('click', dismissTitle);
-  btnNewGame?.addEventListener('click', () => {
-    if (confirmEl) confirmEl.hidden = false;
-  });
+  const renderSlots = () => {
+    if (!slotsContainer) return;
+    const slots = getAllSaveSlots();
+    slotsContainer.innerHTML = slots.map((s) => `
+      <div class="title-slot-card ${s.exists ? 'is-filled' : ''}">
+        <div style="text-align: left; min-width: 0; flex: 1;">
+          <div style="font-size: 12px; font-weight: 900; color: #0369A1;">슬롯 ${s.slot} ${s.exists ? '· 저장됨' : '· 비어 있음'}</div>
+          <div style="font-size: 11px; font-weight: 700; color: #334155; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            ${s.exists ? `📍 ${s.regionName} · 🪙 ${formatGold(s.gold)}G · 📖 ${s.dexCount}종` : '새로운 낚시 기록을 시작할 수 있어요'}
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-shrink: 0;">
+          ${
+            s.exists
+              ? `
+                <button class="btn-primary btn-slot-continue" data-slot="${s.slot}" style="height: 36px; padding: 0 12px; font-size: 12px; background: linear-gradient(180deg, #FB923C, #EA580C); box-shadow: 0 3px 0 #9A3412;">이어하기</button>
+                <button class="btn-secondary btn-slot-delete" data-slot="${s.slot}" style="height: 36px; width: 36px; padding: 0; font-size: 13px;" title="슬롯 삭제">🗑️</button>
+              `
+              : `<button class="btn-primary btn-slot-new" data-slot="${s.slot}" style="height: 36px; padding: 0 12px; font-size: 12px;">🎣 시작하기</button>`
+          }
+        </div>
+      </div>
+    `).join('');
+
+    document.querySelectorAll('#title-save-slots .btn-slot-continue').forEach((btn) => {
+      btn.addEventListener('click', () => enterWithSlot(Number(btn.dataset.slot), false));
+    });
+    document.querySelectorAll('#title-save-slots .btn-slot-new').forEach((btn) => {
+      btn.addEventListener('click', () => enterWithSlot(Number(btn.dataset.slot), true));
+    });
+    document.querySelectorAll('#title-save-slots .btn-slot-delete').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingDeleteSlot = Number(btn.dataset.slot);
+        if (confirmMsgEl) confirmMsgEl.textContent = `슬롯 ${pendingDeleteSlot}의 저장 기록을 정말 삭제할까요?`;
+        if (confirmEl) confirmEl.hidden = false;
+      });
+    });
+  };
+
   btnConfirmNo?.addEventListener('click', () => {
+    pendingDeleteSlot = null;
     if (confirmEl) confirmEl.hidden = true;
   });
   btnConfirmYes?.addEventListener('click', () => {
-    resetGame();
-    updateFishingIndicators();
-    updateFishingScene();
-    switchTab('fishing');
-    dismissTitle();
-    showToast('🆕 새로운 낚시 여정을 시작합니다!');
+    if (pendingDeleteSlot) {
+      deleteSaveSlot(pendingDeleteSlot);
+      showToast(`🗑️ 슬롯 ${pendingDeleteSlot} 기록이 삭제되었습니다.`);
+    }
+    pendingDeleteSlot = null;
+    if (confirmEl) confirmEl.hidden = true;
+    renderSlots();
   });
+
+  renderSlots();
 }
 
 function init() {
-  const hasSave = hasSavedGame();
   loadGame();
   updateTopbar();
   initTabs();
@@ -699,7 +738,7 @@ function init() {
   initSettings();
   initDebug();
   switchTab(state.activeTab);
-  initTitleScreen(hasSave);
+  initTitleScreen();
 }
 
 if (typeof document !== 'undefined') {

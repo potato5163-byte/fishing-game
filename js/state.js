@@ -2,8 +2,65 @@ import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TR
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
-const STORAGE_KEY = 'mulgyeol-fishing-save';
+const STORAGE_KEY_BASE = 'mulgyeol-fishing-save';
+const ACTIVE_SLOT_KEY = 'mulgyeol-active-slot';
 const BROKEN_STORAGE_KEY = 'mulgyeol-fishing-save-broken';
+const SAVE_SLOT_COUNT = 3;
+
+let activeSlot = 1;
+if (typeof localStorage !== 'undefined') {
+  try {
+    const savedSlot = Number(localStorage.getItem(ACTIVE_SLOT_KEY));
+    if (savedSlot >= 1 && savedSlot <= SAVE_SLOT_COUNT) activeSlot = savedSlot;
+  } catch (e) {}
+}
+
+function getSlotStorageKey(slot = activeSlot) {
+  return slot === 1 ? STORAGE_KEY_BASE : `${STORAGE_KEY_BASE}-slot${slot}`;
+}
+
+export function getActiveSlot() {
+  return activeSlot;
+}
+
+export function setActiveSlot(slot) {
+  const num = Math.min(SAVE_SLOT_COUNT, Math.max(1, Number(slot) || 1));
+  activeSlot = num;
+  if (typeof localStorage !== 'undefined') {
+    try { localStorage.setItem(ACTIVE_SLOT_KEY, String(num)); } catch (e) {}
+  }
+}
+
+export function getAllSaveSlots() {
+  const slots = [];
+  for (let i = 1; i <= SAVE_SLOT_COUNT; i++) {
+    let exists = false;
+    let regionName = '';
+    let gold = 0;
+    let dexCount = 0;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(getSlotStorageKey(i));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          exists = true;
+          regionName = REGIONS.find((r) => r.id === parsed.currentRegion)?.name || '잔잔한 호수';
+          gold = Number(parsed.gold) || 0;
+          dexCount = parsed.collection ? Object.keys(parsed.collection).length : 0;
+        }
+      } catch (e) {}
+    }
+    slots.push({ slot: i, exists, regionName, gold, dexCount });
+  }
+  return slots;
+}
+
+export function deleteSaveSlot(slot) {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(getSlotStorageKey(slot));
+  } catch (e) {}
+}
 
 let isStorageAvailable = true;
 let lastSaveErrorTime = 0;
@@ -103,7 +160,7 @@ export function setFishingActive(active) {
 
 export function exportSaveCode() {
   saveGame();
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(getSlotStorageKey());
   if (!raw) return '';
   // Base64 인코딩으로 안전하게 변환
   try {
@@ -124,7 +181,7 @@ export function importSaveCode(code) {
       return { ok: false, error: '저장 코드 데이터가 손상되었거나 올바르지 않습니다.' };
     }
     sanitizeSavedData(parsed);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    localStorage.setItem(getSlotStorageKey(), JSON.stringify(parsed));
     Object.assign(state, createNewState(), parsed, {
       activeTab: 'fishing',
       isFishingActive: false,
@@ -140,7 +197,7 @@ export function importSaveCode(code) {
 export function hasSavedGame() {
   if (typeof localStorage === 'undefined') return false;
   try {
-    return Boolean(localStorage.getItem(STORAGE_KEY));
+    return Boolean(localStorage.getItem(getSlotStorageKey()));
   } catch (e) {
     return false;
   }
@@ -208,7 +265,7 @@ export function saveGame() {
   };
 
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+    localStorage.setItem(getSlotStorageKey(), JSON.stringify(dataToSave));
   } catch (err) {
     const now = Date.now();
     // 1분에 1번만 E11 표시
@@ -227,7 +284,7 @@ export function loadGame() {
     return;
   }
 
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(getSlotStorageKey());
   if (!raw) {
     // 새 게임 시작
     state = createNewState();
@@ -355,7 +412,7 @@ function sanitizeSavedData(d) {
 function handleBrokenSave(raw) {
   try {
     localStorage.setItem(BROKEN_STORAGE_KEY, raw);
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(getSlotStorageKey());
   } catch (e) { }
 
   Object.assign(state, createNewState());
@@ -404,7 +461,7 @@ function showE10Modal() {
 export function resetGame() {
   if (typeof localStorage !== 'undefined') {
     try {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(getSlotStorageKey());
     } catch (e) { }
   }
 

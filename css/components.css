@@ -287,25 +287,28 @@
   color: #075985;
 }
 
-.title-save-summary {
-  width: 100%;
-  background: rgba(255, 253, 248, 0.92);
-  border: 2px solid #FFFFFF;
-  border-radius: 18px;
-  padding: 12px 14px;
-  margin-bottom: 14px;
-  box-shadow: 0 8px 20px rgba(12, 74, 110, 0.12);
-  font-size: 12px;
-  font-weight: 700;
-  color: #1E293B;
-  line-height: 1.5;
-}
-
-.title-actions {
+.title-slots-list {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.title-slot-card {
+  width: 100%;
+  background: rgba(255, 253, 248, 0.94);
+  border: 2px solid #FFFFFF;
+  border-radius: 18px;
+  padding: 10px 12px;
+  box-shadow: 0 6px 18px rgba(12, 74, 110, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-slot-card.is-filled {
+  border-color: #BAE6FD;
 }
 
 .title-confirm-card {
@@ -1020,15 +1023,15 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: var(--space-md);
-  gap: var(--space-md);
+  padding: 8px 10px 6px;
+  gap: 8px;
 }
 
-/* 낚시 장면 (디오라마 액자 프레임) */
+/* 낚시 장면 (풀스크린 디오라마 프레임) */
 .fishing-scene {
   position: relative;
-  min-height: 260px;
-  height: 55%;
+  min-height: 310px;
+  flex: 1;
   border-radius: 24px;
   overflow: hidden;
   display: flex;
@@ -2842,13 +2845,20 @@
   transition: width 0.05s linear;
 }
 
-/* 조작 및 상태 영역 */
+/* 조작 및 상태 영역 (플로팅 코지 HUD 독) */
 .fishing-controls {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 8px;
   width: 100%;
+  background: rgba(255, 253, 248, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 22px;
+  padding: 10px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 24px rgba(14, 116, 144, 0.14);
 }
 
 .fishing-status-text {

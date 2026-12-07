@@ -32,21 +32,15 @@
         <h1 class="title-logo">물결 낚시터</h1>
         <p class="title-subtitle">18개 바다 · 180종 물고기 · 하늘 사냥터</p>
 
-        <div id="title-save-summary" class="title-save-summary" hidden></div>
-
-        <div id="title-actions" class="title-actions">
-          <button id="btn-title-continue" class="btn-primary btn-primary-main" hidden>🌊 이어하기</button>
-          <button id="btn-title-start" class="btn-primary btn-primary-main">🎣 낚시 시작하기</button>
-          <button id="btn-title-newgame" class="btn-secondary" hidden style="width: 100%; height: 46px;">🆕 새로 시작하기</button>
-        </div>
+        <div id="title-save-slots" class="title-slots-list"></div>
 
         <div id="title-newgame-confirm" class="title-confirm-card" hidden>
-          <div style="font-size: 13px; font-weight: 800; color: #9A3412; margin-bottom: 8px;">
-            기존 저장 기록을 초기화하고 처음부터 시작할까요?
+          <div id="title-confirm-msg" style="font-size: 13px; font-weight: 800; color: #9A3412; margin-bottom: 8px;">
+            이 슬롯의 저장 기록을 삭제할까요?
           </div>
           <div style="display: flex; gap: 8px;">
             <button id="btn-confirm-new-no" class="btn-secondary" style="flex: 1; height: 38px;">취소</button>
-            <button id="btn-confirm-new-yes" class="btn-primary" style="flex: 1; height: 38px; background: linear-gradient(180deg, #F87171, #DC2626); box-shadow: 0 3px 0 #991B1B;">초기화 시작</button>
+            <button id="btn-confirm-new-yes" class="btn-primary" style="flex: 1; height: 38px; background: linear-gradient(180deg, #F87171, #DC2626); box-shadow: 0 3px 0 #991B1B;">삭제</button>
           </div>
         </div>
       </div>
