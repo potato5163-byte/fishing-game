@@ -21,6 +21,7 @@ import { showRankingModal } from './ranking.js';
 import { showSlotMachineModal } from './minigame.js';
 import { showBirdHuntingModal } from './hunting.js';
 import { showAttendanceModal, checkAndShowOfflineReward, startFirstCatchTutorial } from './retention.js';
+import { showFishingPassModal, showPearlShopModal } from './monetization.js';
 import { showVortexBossModal, showBioFusionModal, showSalvageCraneModal, showExpeditionModal, showTournamentModal, showPetModal, showDroneModal, showEnchantModal, showTitleModal } from './special-systems.js';
 
 function initTabs() {
@@ -288,6 +289,8 @@ function showContentHubModal() {
     { id: 'hub-pet', icon: '🐾', name: '조수 펫', desc: '동반 펫 육성 & 스킬', bg: '#fef3c7', color: '#b45309', fn: showPetModal, unlocked: hasRiverOr5, reqText: '맑은 강 또는 도감 5종' },
     { id: 'hub-quest', icon: '📜', name: '일일 의뢰', desc: '데일리 미션 보상', bg: '#ecfccb', color: '#4d7c0f', fn: showDailyQuestModal, unlocked: true, reqText: '' },
     { id: 'hub-attendance', icon: '📅', name: '7일 출석', desc: '매일 접속 보너스', bg: '#fef9c3', color: '#a16207', fn: showAttendanceModal, unlocked: true, reqText: '' },
+    { id: 'hub-pass', icon: '🎫', name: '낚시 패스', desc: '시즌 무료·프리미엄 보상', bg: '#e0f2fe', color: '#0369a1', fn: showFishingPassModal, unlocked: true, reqText: '' },
+    { id: 'hub-pearl', icon: '💎', name: '진주 상점', desc: '스폰서 보상 & 진주 교환', bg: '#eff6ff', color: '#1d4ed8', fn: showPearlShopModal, unlocked: true, reqText: '' },
     { id: 'hub-titles', icon: '👑', name: '명예 칭호', desc: '업적 칭호 & 패시브', bg: '#fef08a', color: '#a16207', fn: showTitleModal, unlocked: true, reqText: '' },
     { id: 'hub-ranking', icon: '🏆', name: '명예의 전당', desc: '어부 랭킹 순위', bg: '#e0e7ff', color: '#4338ca', fn: showRankingModal, unlocked: true, reqText: '' },
     { id: 'hub-tournament', icon: '⚔️', name: '대어 대회', desc: '실시간 3분 토너먼트', bg: '#fee2e2', color: '#b91c1c', fn: showTournamentModal, unlocked: true, reqText: '' },
@@ -736,6 +739,7 @@ function init() {
   initFishing();
   initFishingInput();
   initSettings();
+  document.getElementById('topbar-pearls')?.addEventListener('click', showPearlShopModal);
   initDebug();
   switchTab(state.activeTab);
   initTitleScreen();

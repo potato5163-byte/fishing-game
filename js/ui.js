@@ -9,6 +9,7 @@ import { renderRegions } from './regions.js';
 export function updateTopbar() {
   if (typeof document === 'undefined') return;
   const goldEl = document.getElementById('topbar-gold');
+  const pearlEl = document.getElementById('topbar-pearls');
   const regionEl = document.getElementById('topbar-region');
   const bagEl = document.getElementById('topbar-bag');
   const kingEl = document.getElementById('topbar-king');
@@ -16,6 +17,9 @@ export function updateTopbar() {
 
   if (goldEl) {
     goldEl.textContent = `🪙 ${formatGold(state.gold)}G`;
+  }
+  if (pearlEl) {
+    pearlEl.textContent = `💎 ${formatGold(state.pearls || 0)}`;
   }
 
   if (regionEl) {

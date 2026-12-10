@@ -1,4 +1,4 @@
-import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS, BIRD_MILESTONES, ATTENDANCE_REWARDS } from './data.js';
+import { START, FISH, REGIONS, RODS, BAITS, BAG_UPGRADES, BAIT_MAX, MESSAGES, TRASH_ITEMS, ECO_SHOP, LOTTERY_TIERS, BOATS, BOAT_ORDER, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES, MUTATION_REWARDS, BOSS_REWARDS, AQUARIUM_THEMES, AQUARIUM_DECORS, PETS, RUNES, TITLES, GUNS, BIRDS, BIRD_MILESTONES, ATTENDANCE_REWARDS, FISHING_PASS_TIERS, FISHING_PASS_XP_PER_LEVEL, PEARL_SHOP_ITEMS } from './data.js';
 import { updateTopbar, showToast } from './ui.js';
 import { getFishMeta } from './utils.js';
 
@@ -122,6 +122,12 @@ export function createNewState() {
     tutorialDone: false,
     attendance: { streak: 0, lastClaimDate: null },
     lastActiveAt: Date.now(),
+    pearls: 30, // 프리미엄 재화 (진주)
+    passXp: 0,
+    passPremium: false,
+    passClaimedFree: [],
+    passClaimedPremium: [],
+    dailyAdRewards: { date: null, pearlCount: 0, energyCount: 0 },
     defeatedBosses: {}, // { boss_kraken: { count: 1, firstDefeatedAt: ... }, ... }
     // 일일 의뢰 (데일리 퀘스트) - 기본 보상 (지역 해금 단계에 비례해 지급)
     dailyQuests: [
@@ -259,6 +265,12 @@ export function saveGame() {
     tutorialDone: Boolean(state.tutorialDone),
     attendance: state.attendance || { streak: 0, lastClaimDate: null },
     lastActiveAt: Date.now(),
+    pearls: typeof state.pearls === 'number' ? state.pearls : 30,
+    passXp: state.passXp || 0,
+    passPremium: Boolean(state.passPremium),
+    passClaimedFree: state.passClaimedFree || [],
+    passClaimedPremium: state.passClaimedPremium || [],
+    dailyAdRewards: state.dailyAdRewards || { date: null, pearlCount: 0, energyCount: 0 },
     defeatedBosses: state.defeatedBosses || {},
     dailyQuests: state.dailyQuests || [],
     stats: state.stats,
@@ -407,6 +419,12 @@ function sanitizeSavedData(d) {
   if (typeof d.tutorialDone !== 'boolean') d.tutorialDone = true; // 기존 세이브 유저는 튜토리얼 스킵
   if (!d.attendance || typeof d.attendance !== 'object') d.attendance = { streak: 0, lastClaimDate: null };
   if (typeof d.lastActiveAt !== 'number') d.lastActiveAt = Date.now();
+  if (typeof d.pearls !== 'number') d.pearls = 30;
+  if (typeof d.passXp !== 'number') d.passXp = 0;
+  if (typeof d.passPremium !== 'boolean') d.passPremium = false;
+  if (!Array.isArray(d.passClaimedFree)) d.passClaimedFree = [];
+  if (!Array.isArray(d.passClaimedPremium)) d.passClaimedPremium = [];
+  if (!d.dailyAdRewards || typeof d.dailyAdRewards !== 'object') d.dailyAdRewards = { date: null, pearlCount: 0, energyCount: 0 };
 }
 
 function handleBrokenSave(raw) {
@@ -478,6 +496,7 @@ export function addFishToBag(item) {
   state.bag.unshift(item);
   state.stats.totalCaught = (state.stats.totalCaught || 0) + 1;
   addHuntingEnergy(3);
+  addPassXp(10);
   saveGame();
   updateTopbar();
 }
@@ -1959,6 +1978,134 @@ export function addHuntingEnergy(amount = 3) {
   const cur = getHuntingEnergy();
   state.huntingEnergy = Math.min(HUNTING_ENERGY_MAX, cur + amount);
   state.huntingEnergyUpdatedAt = Date.now();
+}
+
+// ==========================================
+// 💎 프리미엄 재화(진주) · 낚시 패스 · 광고 슬롯
+// ==========================================
+
+export function addPearls(amount) {
+  state.pearls = (state.pearls || 0) + amount;
+  saveGame();
+  updateTopbar();
+}
+
+export function addPassXp(amount = 10) {
+  const maxXp = FISHING_PASS_TIERS.length * FISHING_PASS_XP_PER_LEVEL;
+  state.passXp = Math.min(maxXp, (state.passXp || 0) + amount);
+}
+
+export function getPassLevel() {
+  return Math.min(FISHING_PASS_TIERS.length, Math.floor((state.passXp || 0) / FISHING_PASS_XP_PER_LEVEL));
+}
+
+export function unlockPremiumPass() {
+  if (state.passPremium) return { ok: false, error: '이미 프리미엄 낚시 패스가 활성화되어 있습니다.' };
+  const COST = 150;
+  if ((state.pearls || 0) < COST) {
+    return { ok: false, error: `진주가 부족합니다! (필요: 💎 ${COST})` };
+  }
+  state.pearls -= COST;
+  state.passPremium = true;
+  saveGame();
+  updateTopbar();
+  return { ok: true };
+}
+
+export function claimPassReward(level, isPremium = false) {
+  const tier = FISHING_PASS_TIERS.find((t) => t.level === level);
+  if (!tier) return { ok: false, error: '존재하지 않는 패스 단계입니다.' };
+  if (getPassLevel() < level) return { ok: false, error: `패스 Lv.${level} 달성 후 수령할 수 있습니다.` };
+
+  if (isPremium) {
+    if (!state.passPremium) return { ok: false, error: '프리미엄 패스 활성화 후 수령할 수 있습니다.' };
+    if (!state.passClaimedPremium) state.passClaimedPremium = [];
+    if (state.passClaimedPremium.includes(level)) return { ok: false, error: '이미 수령한 보상입니다.' };
+    state.passClaimedPremium.push(level);
+  } else {
+    if (!state.passClaimedFree) state.passClaimedFree = [];
+    if (state.passClaimedFree.includes(level)) return { ok: false, error: '이미 수령한 보상입니다.' };
+    state.passClaimedFree.push(level);
+  }
+
+  const reward = isPremium ? tier.premium : tier.free;
+  const unlockedIdx = Math.min(17, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+  const regionScale = [1, 2, 4, 8, 16, 32, 65, 130, 260, 520, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000][unlockedIdx] || 1;
+  let grantedLabel = reward.label;
+
+  if (reward.type === 'gold') {
+    const scaled = Math.round(reward.amount * regionScale);
+    state.gold += scaled;
+    state.stats.totalEarned = (state.stats.totalEarned || 0) + scaled;
+    grantedLabel = `${scaled.toLocaleString()}G`;
+  } else if (reward.type === 'pearls') {
+    state.pearls = (state.pearls || 0) + reward.amount;
+  } else if (reward.type === 'bait') {
+    state.baits[reward.baitId] = Math.min(BAIT_MAX, (state.baits[reward.baitId] || 0) + reward.amount);
+  }
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, grantedLabel };
+}
+
+export function buyPearlShopItem(itemId) {
+  const item = PEARL_SHOP_ITEMS.find((i) => i.id === itemId);
+  if (!item) return { ok: false, error: '존재하지 않는 상품입니다.' };
+  if ((state.pearls || 0) < item.pearlCost) {
+    return { ok: false, error: `진주가 부족합니다! (필요: 💎 ${item.pearlCost})` };
+  }
+
+  state.pearls -= item.pearlCost;
+  const unlockedIdx = Math.min(17, Math.max(0, (state.unlockedRegions?.length || 1) - 1));
+  const regionScale = [1, 2, 4, 8, 16, 32, 65, 130, 260, 520, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000][unlockedIdx] || 1;
+  let msg = `${item.name} 구매 완료!`;
+
+  if (itemId === 'pearl_gold_chest') {
+    const goldGain = 5000 * regionScale;
+    state.gold += goldGain;
+    state.stats.totalEarned = (state.stats.totalEarned || 0) + goldGain;
+    msg = `🪙 보물 상자에서 +${goldGain.toLocaleString()}G를 획득했습니다!`;
+  } else if (itemId === 'pearl_energy_pack') {
+    state.huntingEnergy = HUNTING_ENERGY_MAX;
+    state.droneBattery = (state.droneBattery || 0) + 30;
+    msg = '⚡ 사냥 에너지 완충 & 드론 배터리 +30회!';
+  } else if (itemId === 'pearl_celestial_pack') {
+    state.baits.celestial_star = Math.min(BAIT_MAX, (state.baits.celestial_star || 0) + 15);
+    msg = '💫 천상의 별조각 미끼 15개를 획득했습니다!';
+  } else if (itemId === 'pearl_luck_pack') {
+    if (!state.specialItems) state.specialItems = { charm_luck: 0, hourglass_time: 0, magnet_gold: false, potion_zone: 0 };
+    state.specialItems.charm_luck = Math.min(99, (state.specialItems.charm_luck || 0) + 10);
+    state.specialItems.hourglass_time = Math.min(99, (state.specialItems.hourglass_time || 0) + 10);
+    msg = '🍀 행운의 부적 +10회 & 모래시계 +10회 획득!';
+  }
+
+  saveGame();
+  updateTopbar();
+  return { ok: true, msg };
+}
+
+export function claimDailyAdReward(kind) {
+  const today = getLocalDateKey();
+  if (!state.dailyAdRewards || state.dailyAdRewards.date !== today) {
+    state.dailyAdRewards = { date: today, pearlCount: 0, energyCount: 0 };
+  }
+  if (kind === 'pearl') {
+    if (state.dailyAdRewards.pearlCount >= 3) return { ok: false, error: '오늘 무료 진주 보상을 모두 받았습니다! (3/3)' };
+    state.dailyAdRewards.pearlCount += 1;
+    state.pearls = (state.pearls || 0) + 10;
+    saveGame();
+    updateTopbar();
+    return { ok: true, msg: '📺 보너스 진주 +💎 10 획득!' };
+  }
+  if (kind === 'energy') {
+    if (state.dailyAdRewards.energyCount >= 3) return { ok: false, error: '오늘 무료 에너지 충전을 모두 받았습니다! (3/3)' };
+    state.dailyAdRewards.energyCount += 1;
+    addHuntingEnergy(15);
+    saveGame();
+    return { ok: true, msg: '📺 사냥 에너지 +15 무료 충전 완료!' };
+  }
+  return { ok: false, error: '알 수 없는 보상입니다.' };
 }
 
 

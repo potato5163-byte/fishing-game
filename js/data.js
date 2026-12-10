@@ -1089,6 +1089,28 @@ export const ATTENDANCE_REWARDS = [
   { day: 7, title: '7일차', emoji: '👑', gold: 50000, baits: { celestial_star: 5, golden: 10 }, desc: '50,000G + 별조각 5개 + 황금 10개' },
 ];
 
+// 9. 🎫 낚시 패스 (무료 + 프리미엄 2단 보상, 레벨당 100 XP)
+export const FISHING_PASS_XP_PER_LEVEL = 100;
+export const FISHING_PASS_TIERS = [
+  { level: 1, free: { type: 'gold', amount: 1500, label: '1,500G+' }, premium: { type: 'pearls', amount: 20, label: '💎 20진주' } },
+  { level: 2, free: { type: 'bait', baitId: 'shiny', amount: 15, label: '반짝이 15' }, premium: { type: 'bait', baitId: 'golden', amount: 15, label: '황금 15' } },
+  { level: 3, free: { type: 'pearls', amount: 10, label: '💎 10진주' }, premium: { type: 'gold', amount: 15000, label: '1.5만G+' } },
+  { level: 4, free: { type: 'bait', baitId: 'golden', amount: 8, label: '황금 8' }, premium: { type: 'bait', baitId: 'rainbow', amount: 20, label: '무지개 20' } },
+  { level: 5, free: { type: 'gold', amount: 5000, label: '5,000G+' }, premium: { type: 'pearls', amount: 30, label: '💎 30진주' } },
+  { level: 6, free: { type: 'bait', baitId: 'rainbow', amount: 10, label: '무지개 10' }, premium: { type: 'bait', baitId: 'cosmic_bait', amount: 15, label: '코스믹 15' } },
+  { level: 7, free: { type: 'pearls', amount: 15, label: '💎 15진주' }, premium: { type: 'gold', amount: 50000, label: '5만G+' } },
+  { level: 8, free: { type: 'bait', baitId: 'cosmic_bait', amount: 8, label: '코스믹 8' }, premium: { type: 'bait', baitId: 'phoenix', amount: 15, label: '불사조 15' } },
+  { level: 9, free: { type: 'gold', amount: 15000, label: '1.5만G+' }, premium: { type: 'pearls', amount: 50, label: '💎 50진주' } },
+  { level: 10, free: { type: 'bait', baitId: 'celestial_star', amount: 5, label: '별조각 5' }, premium: { type: 'bait', baitId: 'celestial_star', amount: 25, label: '별조각 25' } },
+];
+
+export const PEARL_SHOP_ITEMS = [
+  { id: 'pearl_gold_chest', name: '황금 보물 상자', emoji: '🪙', pearlCost: 20, desc: '해금 지역에 비례한 대량 골드 즉시 획득!' },
+  { id: 'pearl_energy_pack', name: '사냥·드론 완충 팩', emoji: '⚡', pearlCost: 25, desc: '사냥 에너지 30 풀충전 + 드론 배터리 +30회' },
+  { id: 'pearl_celestial_pack', name: '천상의 별조각 미끼 15개', emoji: '💫', pearlCost: 35, desc: '신화 등급 어종 확률이 높은 최고급 미끼 15개' },
+  { id: 'pearl_luck_pack', name: '행운·시간 버프 10회 팩', emoji: '🍀', pearlCost: 30, desc: '행운의 부적 +10회 & 시간 정지 모래시계 +10회' },
+];
+
 // 미끼 확률 합 검증 및 물고기 180종 전수 검사
 function validateData() {
   if (FISH.length !== 180) {

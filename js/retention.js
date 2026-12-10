@@ -106,24 +106,32 @@ export function checkAndShowOfflineReward() {
           <div style="font-size: 28px; font-weight: 900; color: #D97706; margin: 8px 0;" class="tabular-nums">
             +${formatGold(info.gold)}G
           </div>
-          <button id="btn-claim-offline" class="btn-primary btn-primary-main" style="height: 48px; font-size: 15px;">
-            🪙 수익 수령하기
-          </button>
+          <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+            <button id="btn-claim-offline-2x" class="btn-primary btn-primary-main" style="height: 48px; font-size: 15px;">
+              📺 스폰서 2배 받기 (+${formatGold(info.gold * 2)}G)
+            </button>
+            <button id="btn-claim-offline" class="btn-secondary" style="height: 42px; font-size: 14px;">
+              🪙 기본 수령 (+${formatGold(info.gold)}G)
+            </button>
+          </div>
         </div>
       </div>
     </div>
   `;
 
-  document.getElementById('btn-claim-offline')?.addEventListener('click', () => {
-    claimOfflineReward(info.gold);
+  const finishOfflineClaim = (amount) => {
+    claimOfflineReward(amount);
     playSound('gold');
     vibrate(40);
     modalRoot.innerHTML = '';
-    showToast(`⛵ 오프라인 수익 +${formatGold(info.gold)}G를 수령했습니다!`);
+    showToast(`⛵ 오프라인 수익 +${formatGold(amount)}G를 수령했습니다!`);
     if (canClaimAttendanceToday()) {
       setTimeout(showAttendanceModal, 250);
     }
-  });
+  };
+
+  document.getElementById('btn-claim-offline-2x')?.addEventListener('click', () => finishOfflineClaim(info.gold * 2));
+  document.getElementById('btn-claim-offline')?.addEventListener('click', () => finishOfflineClaim(info.gold));
 }
 
 export function startFirstCatchTutorial() {
