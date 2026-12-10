@@ -268,7 +268,7 @@ function renderSpecialTab() {
 function renderBagTab() {
   const currentCap = state.bagCapacity;
   const upgrade = BAG_UPGRADES.find((u) => u.from === currentCap);
-  const isMax = currentCap >= 50 || !upgrade;
+  const isMax = currentCap >= 1000 || !upgrade;
 
   return `
     <div class="shop-list">
@@ -277,7 +277,7 @@ function renderBagTab() {
         <div class="shop-item-info">
           <div class="t-card-title">가방 확장</div>
           <div class="t-body-sm">
-            ${isMax ? '가방이 최대 크기예요 (50마리)' : `현재 ${currentCap}마리 → ${upgrade.to}마리`}
+            ${isMax ? '가방이 최대 크기예요 (1,000마리)' : `현재 ${currentCap}마리 → ${upgrade.to}마리`}
           </div>
         </div>
         <div class="shop-item-action">

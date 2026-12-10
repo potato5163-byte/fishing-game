@@ -1,4 +1,4 @@
-import { state, sellFish, sellAllFish, addFishToAquarium, autoAddBestFishToAquarium, toggleFishLock } from './state.js';
+import { state, sellFish, sellAllFish, getSellPriceMultiplier, addFishToAquarium, autoAddBestFishToAquarium, toggleFishLock } from './state.js';
 import { FISH, RARITIES, MESSAGES, HIDDEN_FISH, HYBRID_FISH, VORTEX_BOSSES } from './data.js';
 import { formatGold, formatMessage, getFishMeta } from './utils.js';
 import { showToast, switchTab } from './ui.js';
@@ -150,10 +150,9 @@ export function renderBag() {
         showToast('판매 가능한 물고기가 없습니다. (모두 🔒 잠금 상태)');
         return;
       }
-      const hasMagnet = state.specialItems && state.specialItems.magnet_gold;
+      const mult = getSellPriceMultiplier();
       const sellableTotal = sellableFish.reduce((sum, item) => {
-        let p = item.price || 0;
-        return sum + (hasMagnet ? Math.round(p * 1.3) : p);
+        return sum + Math.round((item.price || 0) * mult);
       }, 0);
       showSellAllConfirmModal(sellableFish.length, sellableTotal, bagFilterRarity);
     });

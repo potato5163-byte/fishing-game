@@ -770,7 +770,7 @@ export function showKingCelebrationModal() {
         <div class="modal-content" style="padding: var(--space-lg); text-align: center;">
           <div class="t-display" style="font-size: 26px; margin-bottom: var(--space-xs);">전설의 낚시왕 달성!</div>
           <div class="t-body" style="margin-bottom: var(--space-lg);">
-            10개 지역 100종의 물고기를 모두 정복하셨습니다!<br />당신은 시공간을 초월한 진정한 바다의 신입니다!
+            ${REGIONS.length}개 지역 ${FISH.length}종의 물고기를 모두 정복하셨습니다!<br />당신은 시공간을 초월한 진정한 바다의 신입니다!
           </div>
           <button id="btn-confirm-king" class="btn-primary modal-action-btn">확인</button>
         </div>
